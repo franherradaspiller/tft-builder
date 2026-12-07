@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TFT Builder — Set 19</title>
-<!-- Instalable como app (PWA): «Agregar a inicio» en iPhone/iPad, «Instalar app» en Android -->
-<link rel="manifest" href="manifest.webmanifest">
+<!-- Instalable como app (PWA) solo en celular/tablet: «Agregar a inicio» en iPhone/iPad, «Instalar app» en Android.
+     En PC/Mac no se carga el manifest, así el navegador no ofrece instalarla y la página se abre siempre como web. -->
+<script>if (matchMedia('(pointer: coarse) and (hover: none)').matches) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }</script>
 <meta name="theme-color" content="#10131a">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
