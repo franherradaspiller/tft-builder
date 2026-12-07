@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TFT Builder — Set 19</title>
+<!-- Instalable como app (PWA): «Agregar a inicio» en iPhone/iPad, «Instalar app» en Android -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10131a">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TFT Builder">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // Tema: se aplica antes de dibujar la página para que no parpadee.
+  // "auto" (o nada guardado) = sigue al sistema; "light" / "dark" = fijo.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('tft-tema'); } catch (e) { /* nada */ }
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    // Bandejas cerradas (composiciones / aumentos): también antes de dibujar.
+    var c = null;
+    try { c = localStorage.getItem('tft-bandejas-cerradas'); } catch (e) { /* nada */ }
+    (c || '').split(' ').forEach(function (b) { if (b === 'comps' || b === 'aumentos') document.documentElement.classList.add('sin-' + b); });
+  })();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <button class="btn icon tray" id="togComps" data-tray="comps" aria-controls="panelComps" aria-pressed="true" title="Close the comps tray" aria-label="Comps tray"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="strip" x="3.5" y="4.5" width="5.5" height="15"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+  <div class="brand">TFT <span>Builder</span></div>
+  <div class="setinfo" id="setinfo"></div>
+  <div class="spacer"></div>
+  <button class="btn" id="btnClear" title="Clear the board">Clear board</button>
+  <button class="btn" id="btnShare" title="Copy the team code to paste into the TFT Team Planner">Copy TFT code</button>
+  <button class="btn icon" id="btnExport" title="Export: download a backup (.json) of My comps" aria-label="Export backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/></svg></button>
+  <button class="btn icon" id="btnImport" title="Import: restore a backup (.json)" aria-label="Import backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/></svg></button>
+  <input type="file" id="fileImport" accept=".json,application/json" hidden>
+  <div class="theme-switch" id="themeSwitch" role="radiogroup" aria-label="Theme">
+    <button type="button" data-t="light" role="radio" title="Light theme" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button>
+    <button type="button" data-t="auto" role="radio" title="Auto (follows the system)" aria-label="Auto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="fill"/></svg></button>
+    <button type="button" data-t="dark" role="radio" title="Dark theme" aria-label="Dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
+  <button class="btn icon tray" id="togAum" data-tray="aumentos" aria-controls="panelAum" aria-pressed="true" title="Close the augments and items tray" aria-label="Augments and items tray"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="strip" x="15" y="4.5" width="5.5" height="15"/><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg></button>
+</header>
+
+<main class="layout">
+  <!-- Izquierda: tier list de composiciones -->
+  <aside class="panel tierpanel" id="panelComps">
+    <div class="panel-head">
+      <h2>Comps</h2>
+      <div class="head-actions">
+        <button class="btn small ghost" id="btnEditMode" title="Delete comps from My comps">Edit</button>
+      </div>
+    </div>
+    <div class="tabs side" id="listTabs" role="tablist">
+      <button class="tab" data-list="tier" role="tab">Tier list</button>
+      <button class="tab" data-list="mine" role="tab">My comps</button>
+      <button class="tab" data-list="emblems" role="tab">Emblems</button>
+    </div>
+    <div class="list-box">
+      <input class="search" id="compSearch" placeholder="Search comp or champion…">
+      <div id="tierlist"></div>
+    </div>
+  </aside>
+
+  <!-- Centro: rasgos + tablero + campeones -->
+  <section class="center">
+    <div class="comp-header" id="compHeader"></div>
+    <div class="tabs" id="stageTabs" role="tablist">
+      <button class="tab" data-stage="early" role="tab"><span class="dot"></span>Early</button>
+      <button class="tab" data-stage="late" role="tab"><span class="dot"></span>Late</button>
+      <div class="key-legend" id="keyLegend"><span class="carry">Carry</span><span class="tank">Tank</span></div>
+    </div>
+    <div class="board-wrap">
+      <div class="traits" id="traits"></div>
+      <div class="board-unlocks" id="boardUnlocks"></div>
+      <div class="board" id="board"></div>
+      <div class="board-side">
+        <div class="board-augs" id="boardAugs"></div>
+        <div class="board-items" id="boardItems"></div>
+      </div>
+      <div class="board-fill" id="boardFill"></div>
+    </div>
+    <div class="tabs cost-tabs" id="costTabs" role="tablist"></div>
+    <div class="pool">
+      <div class="pool-filters">
+        <input class="search" id="champSearch" placeholder="Search champion or trait in every cost…">
+        <div class="seg" id="unlockFilter" role="radiogroup" aria-label="Show champions">
+          <button type="button" data-f="todos" role="radio" aria-checked="true">All</button>
+          <button type="button" data-f="normales" role="radio" aria-checked="false">Standard</button>
+          <button type="button" data-f="desbloq" role="radio" aria-checked="false" title="Champions you unlock during the game">Unlockable</button>
+        </div>
+      </div>
+      <div class="pool-grid" id="pool"></div>
+      <div class="unlock-list" id="unlockList"></div>
+    </div>
+  </section>
+
+  <!-- Derecha: ítems -->
+  <aside class="panel itempanel" id="panelAum">
+    <h3>Augments</h3>
+    <div class="aug-wrap">
+      <div class="tabs side aug-tabs" id="augTabs" role="tablist"></div>
+      <div class="list-box augments" id="augments"></div>
+    </div>
+    <h3>Components needed</h3>
+    <div class="components" id="components"></div>
+    <h3>Items <small>(drag onto a champion)</small></h3>
+    <div class="tabs side item-tabs" id="itemTabs" role="tablist"></div>
+    <div class="list-box item-box">
+      <div class="items" id="items"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast"></div>
+<!-- Aviso de «elegí y tocá» (celular): qué se eligió y cómo cancelar -->
+<div class="pickbar" id="pickbar" role="status"><span id="pickMsg"></span><button type="button" class="btn small" id="pickCancel">Cancel</button></div>
+
+<script src="data/set19.js"></script>
+<script src="data/augments19.js"></script>
+<script src="data/unlocks19.js"></script>
+<script src="data/planner19.js"></script>
+<script src="data/fuentes19.js" onerror="void 0"></script>
+<script src="js/app.js"></script>
+<script>
+  // Selector de tema de la barra de arriba.
+  (function () {
+    var sw = document.getElementById('themeSwitch');
+    function marcar(t) {
+      sw.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-checked', b.dataset.t === t ? 'true' : 'false');
+      });
+    }
+    marcar(document.documentElement.dataset.theme || 'auto');
+    sw.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var t = b.dataset.t;
+      if (t === 'auto') delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = t;
+      try { localStorage.setItem('tft-tema', t); } catch (err) { /* nada */ }
+      marcar(t);
+    });
+  })();
+</script>
+<script>
+  // Botones para abrir y cerrar las bandejas de los costados. Se recuerda cuáles quedaron cerradas.
+  (function () {
+    var html = document.documentElement;
+    var nombres = { comps: 'comps', aumentos: 'augments and items' };
+    var botones = document.querySelectorAll('.tray');
+    function pintar() {
+      botones.forEach(function (b) {
+        var abierta = !html.classList.contains('sin-' + b.dataset.tray);
+        b.setAttribute('aria-pressed', abierta ? 'true' : 'false');
+        b.title = (abierta ? 'Close' : 'Open') + ' the ' + nombres[b.dataset.tray] + ' tray';
+      });
+    }
+    botones.forEach(function (b) {
+      b.addEventListener('click', function () {
+        html.classList.toggle('sin-' + b.dataset.tray);
+        var cerradas = Object.keys(nombres).filter(function (k) { return html.classList.contains('sin-' + k); });
+        try { localStorage.setItem('tft-bandejas-cerradas', cerradas.join(' ')); } catch (err) { /* nada */ }
+        pintar();
+      });
+    });
+    pintar();
+  })();
+</script>
+<script>
+  // Service worker: deja usar la página sin conexión y la hace instalable.
+  if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+</script>
+</body>
+</html>
