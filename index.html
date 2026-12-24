@@ -3,9 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="TFT team builder for Set 19: drag champions and items onto the board, tier list of comps, augments and emblems.">
 <title>TFT Builder — Set 19</title>
-<!-- Instalable como app (PWA) solo en celular/tablet: «Agregar a inicio» en iPhone/iPad, «Instalar app» en Android.
-     En PC/Mac no se carga el manifest, así el navegador no ofrece instalarla y la página se abre siempre como web. -->
 <script>if (matchMedia('(pointer: coarse) and (hover: none)').matches) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }</script>
 <meta name="theme-color" content="#10131a">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -18,6 +17,8 @@
 <script>
   // Tema: se aplica antes de dibujar la página para que no parpadee.
   // "auto" (o nada guardado) = sigue al sistema; "light" / "dark" = fijo.
+  // Mientras js/app.js no armó la página, el contenido queda oculto (sin saltos al cargar).
+  document.documentElement.classList.add('cargando');
   (function () {
     var t = null;
     try { t = localStorage.getItem('tft-tema'); } catch (e) { /* nada */ }
@@ -63,7 +64,7 @@
       <button class="tab" data-list="emblems" role="tab">Emblems</button>
     </div>
     <div class="list-box">
-      <input class="search" id="compSearch" placeholder="Search comp or champion…">
+      <input class="search" id="compSearch" aria-label="Search comps" placeholder="Search comp or champion…">
       <div id="tierlist"></div>
     </div>
   </aside>
@@ -78,18 +79,18 @@
     </div>
     <div class="board-wrap">
       <div class="traits" id="traits"></div>
-      <div class="board-unlocks" id="boardUnlocks"></div>
       <div class="board" id="board"></div>
       <div class="board-side">
         <div class="board-augs" id="boardAugs"></div>
         <div class="board-items" id="boardItems"></div>
       </div>
       <div class="board-fill" id="boardFill"></div>
+      <div class="board-unlocks" id="boardUnlocks"></div>
     </div>
     <div class="tabs cost-tabs" id="costTabs" role="tablist"></div>
     <div class="pool">
       <div class="pool-filters">
-        <input class="search" id="champSearch" placeholder="Search champion or trait in every cost…">
+        <input class="search" id="champSearch" aria-label="Search champions" placeholder="Search champion or trait in every cost…">
         <div class="seg" id="unlockFilter" role="radiogroup" aria-label="Show champions">
           <button type="button" data-f="todos" role="radio" aria-checked="true">All</button>
           <button type="button" data-f="normales" role="radio" aria-checked="false">Standard</button>
@@ -127,6 +128,7 @@
 <script src="data/augments19.js"></script>
 <script src="data/unlocks19.js"></script>
 <script src="data/planner19.js"></script>
+<script src="data/comps19.js"></script>
 <script src="data/fuentes19.js" onerror="void 0"></script>
 <script src="js/app.js"></script>
 <script>

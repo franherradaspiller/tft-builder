@@ -38,6 +38,12 @@
   const $ = s => document.querySelector(s);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const clone = o => JSON.parse(JSON.stringify(o));
+  // Hace usable con teclado un elemento que no es <button>: Tab llega, Enter o Espacio hacen clic
+  function teclado(node, label) {
+    node.tabIndex = 0; node.setAttribute('role', 'button');
+    if (label) node.setAttribute('aria-label', label);
+    node.addEventListener('keydown', e => { if (e.target === node && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); node.click(); } });
+  }
 
   // ---------------- Estado ----------------
   // Dos listas:
@@ -56,12 +62,22 @@
   // Tier de consenso entre fuentes (data/fuentes19.js, lo genera tools/fuentes.js cada semana).
   // Si no está, queda el tier de TFTAcademy que trae set19.js.
   const SOURCES = window.TFT_SOURCES || null;
-  const fixedComps = clone(window.TFT_DEFAULT_COMPS).map(c => {
+  // Versión original de una comp de la tier list (con el tier de consenso): se usa al cargar y para restaurarla
+  const fixedBase = orig => {
+    const c = clone(orig);
     const src = SOURCES && SOURCES.comps && SOURCES.comps[c.id];
     if (src) { c.sources = src; if (src.tier) c.tier = src.tier; }
     return normalize({ ...c, fixed: true });
-  });
-  const fixedIds = new Set(fixedComps.map(c => c.id));
+  };
+  // Comps de las tres páginas (data/comps19.js, lo regenera todos los días tools/comps-paginas.js), cada una con
+  // el tier que le pone su página. Si el archivo no está, quedan las de set19.js.
+  const PAGES = window.TFT_COMPS && window.TFT_COMPS.comps.length ? window.TFT_COMPS : null;
+  const SITES = (PAGES && PAGES.paginas) || {};
+  const ORIG_COMPS = PAGES ? PAGES.comps : window.TFT_DEFAULT_COMPS;
+  // también las viejas de set19.js: hay copias en «My comps» que salieron de ellas
+  const origOf = id => ORIG_COMPS.find(x => x.id === id) || window.TFT_DEFAULT_COMPS.find(x => x.id === id);
+  const fixedComps = ORIG_COMPS.map(fixedBase);
+  const fixedIds = new Set([...fixedComps, ...window.TFT_DEFAULT_COMPS].map(c => c.id));
   let myComps = loadMine();
   myComps.forEach(normalize);
   let comps = [...fixedComps, ...myComps];        // todas, para buscar la activa
@@ -69,7 +85,12 @@
   let listTab = 'tier';                            // 'tier' | 'mine' | 'emblems'
   let myEmblems = [];                              // rasgos de los emblemas elegidos (pestaña Emblems, sin límite, se pueden repetir)
   // solapa vertical de tier elegida: arranca en el primer tier que tenga composiciones
-  let tierTab = ['S', 'A', 'B', 'C', 'X'].find(t => fixedComps.some(c => c.tier === t)) || 'S';
+  // página elegida en la tier list: 'all' o una de SITES
+  let site = 'all';
+  try { site = localStorage.getItem('tft-pagina') || 'all'; } catch { /* sin almacenamiento */ }
+  if (!SITES[site]) site = 'all';
+  const siteComps = () => fixedComps.filter(c => site === 'all' || c.source === site);
+  let tierTab = ['S', 'A', 'B', 'C', 'X'].find(t => siteComps().some(c => c.tier === t)) || 'S';
 
   function loadMine() {
     try {
@@ -81,7 +102,7 @@
     try { old = JSON.parse(localStorage.getItem(STORE)); } catch { /* nada */ }
     const fixed = new Set(window.TFT_DEFAULT_COMPS.map(c => c.id));
     const mine = Array.isArray(old) ? old.filter(c => c && !fixed.has(c.id)) : [];
-    localStorage.setItem(MINE_STORE, JSON.stringify(mine));
+    try { localStorage.setItem(MINE_STORE, JSON.stringify(mine)); } catch { /* sin almacenamiento: sigue en memoria */ }
     return mine;
   }
   let activeId = null;
@@ -98,7 +119,10 @@
   let freeBoards = { early: [], late: [] };   // tableros sueltos (sin comp seleccionada)
 
   // Guarda solo "Mis comps" (la tier list es fija)
-  function save() { localStorage.setItem(MINE_STORE, JSON.stringify(myComps.map(({ dirty, ...c }) => c))); }
+  function save() {
+    try { localStorage.setItem(MINE_STORE, JSON.stringify(myComps.map(({ dirty, ...c }) => c))); }
+    catch { toast('Could not save: your browser is blocking storage'); }
+  }
   const activeComp = () => comps.find(c => c.id === activeId) || null;
   const stageUnits = (c, s = stage) => (c ? c[STAGES[s]] || [] : freeBoards[s]);
 
@@ -112,7 +136,7 @@
   // Al cambiar algo de una composición de la tier list se crea sola una copia en "Mis comps"
   // con ese cambio, y la original queda como venía de la página.
   function copyFixedToMine(c) {
-    const orig = window.TFT_DEFAULT_COMPS.find(x => x.id === c.id);
+    const orig = origOf(c.id);
     const base = normalize(clone(orig || c));
     const { fixed, dirty, trend, ...rest } = base;
     rest[STAGES[stage]] = clone(board);
@@ -134,9 +158,7 @@
     const { fixed, dirty, carry, trend, ...rest } = clone(c);
     const mine = { ...rest, id: 'u' + Date.now(), name, tier: 'B', situationalTier: null, trend: null, carry, from: c.id };
     myComps.push(mine); save(); syncAll();
-    // la de la tier list vuelve a su versión original
-    const orig = window.TFT_DEFAULT_COMPS.find(x => x.id === c.id);
-    if (orig) Object.assign(c, normalize(clone(orig)), { fixed: true, dirty: false });
+    resetFixedComp(c); // la de la tier list vuelve a su versión original
     activeId = mine.id; listTab = 'mine';
     board = clone(stageUnits(mine));
     renderAll();
@@ -144,9 +166,8 @@
   }
   function resetFixed() {
     const c = activeComp();
-    const orig = c && window.TFT_DEFAULT_COMPS.find(x => x.id === c.id);
-    if (!orig) return;
-    Object.assign(c, normalize(clone(orig)), { fixed: true, dirty: false });
+    if (!c || !origOf(c.id)) return;
+    resetFixedComp(c);
     board = clone(stageUnits(c));
     renderAll();
   }
@@ -208,7 +229,7 @@
   // Carries y tanques principales de la composición elegida (las de Mis comps usan los de la original)
   function keyRoles() {
     const c = activeComp();
-    const key = c && (c.key || (c.from && fixedComps.find(f => f.id === c.from)?.key));
+    const key = c && (c.key || (c.from && origOf(c.from)?.key));
     const roles = {};
     if (key) { key.tanks.forEach(id => (roles[id] = 'tank')); key.carries.forEach(id => (roles[id] = 'carry')); }
     return roles;
@@ -263,14 +284,16 @@
     }
     renderBoardUnlocks();
   }
-  // Qué hay que hacer para desbloquear los campeones desbloqueables de la comp (early y late),
-  // en una columna entre los rasgos y el tablero
+  // Qué hay que hacer para desbloquear los campeones desbloqueables de la comp (early y late) y los
+  // sugeridos en «To reach 10»: todo junto, abajo del tablero
   function renderBoardUnlocks() {
     const box = $('#boardUnlocks');
     box.innerHTML = '';
     const c = activeComp();
     const other = stage === 'late' ? 'early' : 'late';
-    const ids = [...new Set([...board, ...(c ? stageUnits(c, other) : [])].map(u => u.id))]
+    const need = MAX_UNITS - board.length;
+    const sugeridos = stage === 'late' && board.length && need > 0 ? fillPicks(c, need).map(p => p.id) : [];
+    const ids = [...new Set([...board, ...(c ? stageUnits(c, other) : [])].map(u => u.id).concat(sugeridos))]
       .filter(id => UNLOCKS[id] && champById[id])
       .sort((a, b) => champById[a].cost - champById[b].cost || champById[a].name.localeCompare(champById[b].name));
     if (!ids.length) return;
@@ -278,7 +301,7 @@
     ids.forEach(id => {
       const ch = champById[id];
       const row = el('div', 'bunlock');
-      row.innerHTML = `<div class="bunlock-head"><div class="pic cost-${ch.cost}"><img src="${img.champ(id)}" alt="" loading="lazy">${LOCK_SVG}</div><b>${esc(ch.name)}</b>${levelTag(id)}</div>` +
+      row.innerHTML = `<div class="bunlock-head"><div class="pic cost-${ch.cost}"><img src="${img.champ(id)}" alt="" loading="lazy">${LOCK_SVG}</div><b>${esc(ch.name)}</b>${sugeridos.includes(id) && !board.some(u => u.id === id) ? '<span class="usug">Suggested</span>' : ''}${levelTag(id)}</div>` +
         UNLOCKS[id].map((r, i) => `<div class="bunlock-req">${i ? '<i>or:</i> ' : ''}${esc(r)}</div>`).join('');
       hoverTip(row, () => champTip(ch));
       box.appendChild(row);
@@ -361,6 +384,7 @@
         d.draggable = !TOUCH;
         d.addEventListener('dragstart', e => drag(e, { type: 'champ', id: c.id }));
         d.addEventListener('click', e => { if (e.detail > 1) return; addChamp(c.id); }); // doble clic = un solo campeón
+        teclado(d, `Add ${c.name}`);
         hoverTip(d, () => champTip(c));
         box.appendChild(d);
         if (locked && unlockFilter === 'desbloq') shown.push(c);
@@ -461,11 +485,11 @@
   // Primero los de la guía de TFTAcademy, después los que van con sus rasgos y el resto por tier.
   const AUG = window.TFT_AUGMENTS || { augments: {}, comps: {} };
   const RARITY_NAMES = { silver: 'Silver', gold: 'Gold', prismatic: 'Prismatic' };
-  const AUG_TABS = [['all', 'All'], ['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prismatic']];
+  const AUG_TABS = [['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prismatic']];
   const TIER_RANK = { S: 0, A: 1, B: 2, C: 3 };
-  let augTab = 'all', augQuery = '';
+  let augTab = null, augQuery = ''; // null = ninguna rareza elegida: se ven todos los aumentos
   function augOrder(c) {
-    const guide = c ? AUG.comps[c.id] || AUG.comps[c.from] || [] : [];
+    const guide = c ? c.augments || AUG.comps[c.id] || AUG.comps[c.from] || [] : [];
     const units = c ? (c.units && c.units.length ? c.units : c.early || []) : [];
     const active = new Set(Object.entries(traitCounts(units)).filter(([id, n]) => traitById[id] && traitState(traitById[id], n).active).map(([id]) => id));
     return Object.entries(AUG.augments).map(([id, a]) => {
@@ -486,7 +510,7 @@
       t.dataset.r = key;
       t.setAttribute('role', 'tab');
       t.setAttribute('aria-selected', key === augTab);
-      t.addEventListener('click', () => { augTab = key; renderAugments(); });
+      t.addEventListener('click', e => { if (e.detail > 1) return; augTab = augTab === key ? null : key; renderAugments(); });
       tabs.appendChild(t);
     });
     const search = el('input', 'aug-search');
@@ -504,7 +528,7 @@
   function renderBoardAugs(c) {
     const box = $('#boardAugs');
     box.innerHTML = '';
-    const ids = (c ? AUG.comps[c.id] || AUG.comps[c.from] || [] : []).filter(id => AUG.augments[id]).slice(0, 3);
+    const ids = (c ? c.augments || AUG.comps[c.id] || AUG.comps[c.from] || [] : []).filter(id => AUG.augments[id]).slice(0, 3);
     if (!ids.length) return;
     box.appendChild(el('div', 'board-augs-title', 'Augments'));
     ids.forEach(id => {
@@ -522,7 +546,7 @@
     const onBoard = new Set(board.map(u => u.id));
     const src = c && SOURCES && SOURCES.comps && (SOURCES.comps[c.id] || (c.from && SOURCES.comps[c.from]));
     const picks = [];
-    ((src && src.faltantes) || []).forEach(f => {
+    ((c && c.faltantes) || (src && src.faltantes) || []).forEach(f => {
       if (champById[f.id] && !onBoard.has(f.id) && !picks.some(p => p.id === f.id))
         picks.push({ id: f.id, why: f.fuente === 'tftacademy' ? 'TFTAcademy: in its final board' : 'TFTAcademy: add at level 9–10' });
     });
@@ -569,7 +593,7 @@
   function itemPriority(c) {
     const units = c.units && c.units.length ? c.units : c.early || [];
     const unit = id => units.find(u => u.id === id);
-    const key = c.key || (c.from && fixedComps.find(f => f.id === c.from)?.key);
+    const key = c.key || (c.from && origOf(c.from)?.key);
     let carries = key ? key.carries.filter(unit) : [], tanks = key ? key.tanks.filter(unit) : [];
     if (!carries.length) { // el más de atrás con más ítems (y más caro)
       const k = units.filter(u => u.row >= 2 && u.items.length).sort((x, y) => y.row - x.row || y.items.length - x.items.length || champById[y.id].cost - champById[x.id].cost)[0] || carryOf(c);
@@ -602,7 +626,7 @@
   function fillAugList(list, c) {
     list.innerHTML = '';
     const q = augQuery.trim().toLowerCase();
-    const rows = augOrder(c).filter(x => (augTab === 'all' || x.a.rarity === augTab) && (!q || x.a.name.toLowerCase().includes(q)));
+    const rows = augOrder(c).filter(x => (!augTab || x.a.rarity === augTab) && (!q || x.a.name.toLowerCase().includes(q)));
     if (!rows.length) { list.appendChild(el('div', 'empty', 'No augments with that name.')); return; }
     rows.forEach((x, i) => {
       const { a } = x;
@@ -633,6 +657,8 @@
   }
   // Qué dice cada fuente de una composición (tooltip)
   function sourcesTip(comp) {
+    const st = comp.stats;
+    if (SITES[comp.source]) return `<div class="tip-sources">${esc(SITES[comp.source].nombre)}: tier <b>${comp.tier === 'X' ? 'Situational' : comp.tier}</b>${st ? `<br>avg ${st.avg.toFixed(2)}${st.top4 != null ? ` · top 4 ${st.top4}%` : ''} · ${st.games.toLocaleString('en-US')} games` : ''}</div>`;
     const src = comp.sources;
     if (!src) return '';
     const m = src.metatft;
@@ -657,7 +683,9 @@
       del.addEventListener('click', e => { e.stopPropagation(); deleteComp(comp.id); });
       chip.appendChild(del);
     }
+    if (comp.fixed && SITES[comp.source]) chip.querySelector('.cname').appendChild(el('span', 'csite', esc(SITES[comp.source].nombre)));
     chip.addEventListener('click', () => selectComp(comp.id));
+    teclado(chip, comp.name);
     hoverTip(chip, () => `<b>${esc(comp.name)}</b><br><span class="muted">${esc(comp.style || '')}</span><br>${comp.units.map(u => esc(champById[u.id]?.name || '')).join(', ')}${sourcesTip(comp)}`);
     return chip;
   }
@@ -691,6 +719,29 @@
     if (listTab !== 'mine' && editMode) { editMode = false; ed.classList.remove('on'); ed.textContent = 'Edit'; }
   }
 
+  // De qué página se ven las comps: todas juntas o una sola
+  const siteDate = p => (p.actualizado ? p.actualizado.split('-').reverse().slice(0, 2).join('/') : '');
+  function siteBar() {
+    const wrap = el('div', 'site-wrap');
+    const bar = el('div', 'site-bar');
+    bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Source');
+    [['all', 'All'], ...Object.entries(SITES).map(([k, p]) => [k, p.nombre])].forEach(([k, label]) => {
+      const b = el('button', 'site-pill' + (k === site ? ' on' : ''), esc(label));
+      b.type = 'button'; b.setAttribute('aria-pressed', k === site);
+      b.addEventListener('click', () => {
+        site = k;
+        try { localStorage.setItem('tft-pagina', k); } catch { /* sin almacenamiento */ }
+        if (!siteComps().some(c => c.tier === tierTab)) tierTab = TIERS.find(t => siteComps().some(c => c.tier === t)) || 'S';
+        renderTierlist();
+      });
+      bar.appendChild(b);
+    });
+    const p = SITES[site];
+    const note = el('div', 'sources-note', p ? `${esc(p.nombre)}${p.parche ? ` · patch ${esc(p.parche)}` : ''} · updated ${siteDate(p)}`
+      : 'Each comp keeps the tier its own site gives it');
+    wrap.append(bar, note);
+    return wrap;
+  }
   function renderTierlist() {
     renderListTabs();
     const q = $('#compSearch').value.trim().toLowerCase();
@@ -712,7 +763,8 @@
       return;
     }
 
-    if (SOURCES) {
+    if (PAGES) box.appendChild(siteBar());
+    else if (SOURCES) {
       const p = SOURCES.parche || {};
       const d = SOURCES.actualizado ? SOURCES.actualizado.split('-').reverse().slice(0, 2).join('/') : '';
       const note = el('div', 'sources-note', `Tier = TFTAcademy + MetaTFT${p.metatft || p.tftacademy ? ` · patch ${esc(p.metatft || p.tftacademy)}` : ''}${d ? ` · updated ${d}` : ''}`);
@@ -727,7 +779,7 @@
     const body = el('div', 'tier-body');
     TIERS.forEach(tier => {
       const on = tier === tierTab && !q;
-      const n = fixedComps.filter(c => c.tier === tier).length;
+      const n = siteComps().filter(c => c.tier === tier).length;
       const t = el('button', 'vtab' + (on ? ' active' : ''), `${tier}<span class="n">${n}</span>`);
       t.style.setProperty('--tc', `var(--t${tier})`);
       t.title = 'Tier ' + TIER_NAMES[tier];
@@ -737,7 +789,7 @@
       tabs.appendChild(t);
     });
     body.style.borderColor = q ? 'var(--line)' : `var(--t${tierTab})`;
-    const list = fixedComps.filter(c => q ? true : c.tier === tierTab).filter(matches(q));
+    const list = siteComps().filter(c => q ? true : c.tier === tierTab).filter(matches(q));
     if (!list.length) body.appendChild(el('div', 'tier-empty', q ? 'No comps match your search.' : tierTab === 'S' ? 'No S tier comps this patch.' : 'Empty'));
     list.forEach(comp => body.appendChild(compChip(comp)));
     wrap.append(tabs, body);
@@ -859,8 +911,8 @@
     toast('Saved to My comps');
   }
   function resetFixedComp(c) {
-    const orig = window.TFT_DEFAULT_COMPS.find(x => x.id === c.id);
-    if (orig) Object.assign(c, normalize(clone(orig)), { fixed: true, dirty: false });
+    const orig = origOf(c.id);
+    if (orig) Object.assign(c, fixedBase(orig), { dirty: false });   // con su tier de consenso: no cambia de solapa
   }
   function deleteComp(id) {
     const c = myComps.find(x => x.id === id);
@@ -868,6 +920,31 @@
     myComps = myComps.filter(x => x.id !== id); save(); syncAll();
     if (activeId === id) { activeId = null; board = clone(freeBoards[stage]); }
     renderAll();
+  }
+
+  // La misma comp en las otras páginas: la más parecida de cada una (al menos 60 % de campeones en común)
+  function versionsOf(c) {
+    const ids = new Set(c.units.map(u => u.id));
+    const like = x => { const n = x.units.filter(u => ids.has(u.id)).length; return n / (ids.size + x.units.length - n || 1); };
+    return Object.keys(SITES).map(k => (k === c.source ? c
+      : fixedComps.filter(x => x.source === k).map(x => [like(x), x]).filter(x => x[0] >= 0.6).sort((a, b) => b[0] - a[0])[0]?.[1])).filter(Boolean);
+  }
+  // Con la comp abierta: de qué página es esta versión, el tier que le da y las versiones de las otras páginas
+  function versionBar(c) {
+    const bar = el('div', 'version-bar', '<span class="version-lbl">Version</span>');
+    versionsOf(c).forEach(v => {
+      const on = v === c;
+      const b = el('button', 'site-pill' + (on ? ' on' : ''), `${esc(SITES[v.source].nombre)} <b class="vt" style="background:var(--t${v.tier})">${v.tier === 'X' ? v.situationalTier || 'X' : v.tier}</b>`);
+      b.type = 'button'; b.setAttribute('aria-pressed', on);
+      b.title = `${v.name} · Tier ${TIER_NAMES[v.tier]}`;
+      if (!on) b.addEventListener('click', () => { tierTab = v.tier; if (site !== 'all') site = v.source; selectComp(v.id); });
+      bar.appendChild(b);
+    });
+    const p = SITES[c.source];
+    const a = el('a', 'version-link', `Open in ${esc(p.nombre)} ↗`);
+    a.href = c.url || p.url; a.target = '_blank'; a.rel = 'noopener';
+    bar.append(el('span', 'version-date', `${p.parche ? `patch ${esc(p.parche)} · ` : ''}updated ${siteDate(p)}`), a);
+    return bar;
   }
 
   function renderHeader() {
@@ -897,6 +974,7 @@
       const keep = el('button', 'btn small', 'Save to My comps'); keep.title = 'Copy this comp to My comps to edit it';
       keep.addEventListener('click', saveAsMine);
       h.appendChild(keep);
+      if (SITES[c.source]) h.appendChild(versionBar(c));
       return;
     }
     // Mis comps: editable
@@ -992,7 +1070,10 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 
   // Links viejos para compartir (el tablero iba en el #hash): se siguen pudiendo abrir
-  const unpack = arr => (arr || []).filter(a => champById[a[0]]).map(a => ({ id: a[0], row: a[1], col: a[2], star: a[3] || 1, items: a[4] || [] }));
+  const unpack = arr => (Array.isArray(arr) ? arr : []).filter(a => Array.isArray(a) && champById[a[0]]).map(a => ({
+    id: a[0], row: +a[1] || 0, col: +a[2] || 0, star: [1, 2, 3].includes(a[3]) ? a[3] : 1,
+    items: (Array.isArray(a[4]) ? a[4] : []).filter(i => itemById[i]).slice(0, MAX_ITEMS),
+  }));
   function decodeBoard(s) {
     try {
       const d = JSON.parse(decodeURIComponent(escape(atob(s))));
@@ -1090,4 +1171,5 @@
   renderCostFilter();
   renderItems();
   renderAll();
+  document.documentElement.classList.remove('cargando'); // ya está armada: se muestra de una vez
 })();

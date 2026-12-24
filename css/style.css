@@ -285,23 +285,20 @@ img { display: block; }
 .board-wrap:has(.board-items:not(:empty)) .board { --h: clamp(34px, calc((100cqw - 324px - var(--unl, 0px)) / 7.6), var(--hex)); }
 .board-wrap:has(.board-augs:not(:empty)):has(.board-items:not(:empty)) .board { --h: clamp(34px, calc((100cqw - 424px - var(--unl, 0px)) / 7.6), var(--hex)); }
 /* Campeones que faltan para llegar a 10: fila abajo del tablero (en la columna del tablero) */
-.traits, .board-side { grid-row: span 2; }
+.traits, .board-side { grid-row: span 3; }
 .board-fill { grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .board-fill:empty { display: none; }
 .fill-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .board-fill .champ { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; width: 56px; }
 .board-fill .champ span { display: block; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board-fill .champ:hover span { color: var(--text); }
-/* Cómo desbloquear los campeones desbloqueables de la comp: columna entre los rasgos y el tablero */
-.board-unlocks { display: flex; flex-direction: column; gap: 6px; }
+/* Cómo desbloquear los desbloqueables (del tablero y sugeridos): abajo del tablero, junto a «To reach 10» */
+.board-unlocks { grid-column: 2; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
 .board-unlocks:empty { display: none; }
-.board-wrap:has(.board-unlocks:not(:empty)) { --unl: 172px; grid-template-columns: 170px 160px 1fr auto; }
-.board-wrap:has(.board-unlocks:not(:empty)) .board-unlocks { grid-column: 2; grid-row: 1 / span 2; }
-.board-wrap:has(.board-unlocks:not(:empty)) .board, .board-wrap:has(.board-unlocks:not(:empty)) .board-fill { grid-column: 3; }
-.board-wrap:has(.board-unlocks:not(:empty)) .board { grid-row: 1; }
-.board-wrap:has(.board-unlocks:not(:empty)) .board-side { grid-column: 4; grid-row: 1 / span 2; }
+.board-unlocks .board-augs-title { grid-column: 1 / -1; text-align: center; }
+.usug { flex: none; padding: 1px 6px; border-radius: 999px; background: var(--hover); color: var(--muted); font-size: 10px; font-weight: 700; }
 .bunlock { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 11px; line-height: 1.35; cursor: help; }
-.bunlock-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 12px; }
+.bunlock-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 3px; font-size: 12px; }
 .bunlock .pic { position: relative; flex: none; width: 26px; height: 26px; }
 .bunlock .pic img { width: 100%; height: 100%; display: block; border-radius: 6px; border: 2px solid var(--c1); }
 .bunlock .pic.cost-2 img { border-color: var(--c2); } .bunlock .pic.cost-3 img { border-color: var(--c3); }
@@ -322,12 +319,8 @@ img { display: block; }
   .board-wrap:has(.board-augs:not(:empty)):has(.board-items:not(:empty)) .board { --h: clamp(30px, calc((100cqw - 70px) / 7.6), var(--hex)); }
   .board-side { flex-direction: column; align-items: center; align-self: auto; }
   .traits, .board-side { grid-row: auto; }
-  .board-fill { grid-column: auto; }
-  .board-wrap:has(.board-unlocks:not(:empty)) { --unl: 0px; grid-template-columns: 1fr; }
-  .board-wrap:has(.board-unlocks:not(:empty)) :is(.board-unlocks, .board, .board-fill, .board-side) { grid-column: auto; grid-row: auto; }
-  .board-unlocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
-  .board-unlocks:empty { display: none; }
-  .board-unlocks .board-augs-title { grid-column: 1 / -1; }
+  .board-fill, .board-unlocks { grid-column: auto; }
+  .board-unlocks { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
   .board-augs, .board-items { flex-direction: row; flex-wrap: wrap; justify-content: center; }
 }
 
@@ -389,7 +382,6 @@ img { display: block; }
 }
 .aug-tabs .tab.active { box-shadow: inset 0 3px 0 var(--rc); }
 .aug-tabs .tab:not(.active) { color: var(--rc); }
-.aug-tabs .tab[data-r="all"]:not(.active) { color: var(--muted); }
 .augments { display: flex; flex-direction: column; gap: 8px; }
 .aug-search { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 12px; }
 .aug-search:focus { outline: none; border-color: var(--muted); }
@@ -554,3 +546,23 @@ html.sin-comps.sin-aumentos .layout { grid-template-columns: 1fr; }
 }
 /* con los botones de las bandejas la barra queda más justa: que los botones no partan su texto */
 .topbar .btn, .brand { white-space: nowrap; flex: none; }
+
+/* Foco visible con teclado en campeones y composiciones (no son <button>) */
+[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Hasta que js/app.js arma la página (clase puesta en el <head>): oculta, para que no salte al cargar */
+html.cargando .layout { visibility: hidden; }
+
+/* Comps de las tres páginas: filtro en la tier list y versión en la comp abierta */
+.site-bar, .version-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.site-wrap { margin-top: 8px; }
+.site-pill { font: inherit; font-size: 11px; font-weight: 600; line-height: 1; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.site-pill:hover { background: var(--hover); color: var(--text); }
+.site-pill.on { border-color: var(--accent); color: var(--text); background: var(--panel2); }
+.site-pill .vt { display: inline-block; min-width: 15px; margin-left: 3px; padding: 2px 3px; border-radius: 4px; color: #111; text-align: center; font-size: 10px; }
+.csite { display: block; font-size: 10px; font-weight: 400; color: var(--muted); }
+.version-bar { flex-basis: 100%; }
+.version-lbl, .version-date { font-size: 11px; color: var(--muted); }
+.version-date { margin-left: 4px; }
+.version-link { font-size: 11px; color: var(--text); }
+.comp-header { flex-wrap: wrap; }

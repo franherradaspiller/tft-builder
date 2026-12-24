@@ -1,0 +1,32 @@
+# Todos los días baja las comps y tiers de TFT Academy y MetaTFT y las publica en este mismo sitio.
+# Es un script: no usa Claude. Si una página falla, quedan sus comps anteriores.
+name: Comps diarias
+on:
+  schedule:
+    - cron: '0 12 * * *'   # todos los días, 9:00 en Argentina
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+jobs:
+  comps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Bajar las comps
+        run: node tools/comps-paginas.js
+      - name: Publicar si cambiaron
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data/comps19.js
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Comps del día (TFT Academy + MetaTFT)"
+          git push
+          # un push hecho por la acción no dispara la publicación de Pages: se pide aparte
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"

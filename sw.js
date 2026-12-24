@@ -3,7 +3,7 @@
 // la copia guardada solo si no hay conexión. Las fotos (de otros sitios) no se guardan acá.
 const CACHE = 'tft-builder-v1';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'data/set19.js', 'data/augments19.js',
-  'data/unlocks19.js', 'data/planner19.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+  'data/unlocks19.js', 'data/comps19.js', 'data/planner19.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
