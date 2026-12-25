@@ -60,7 +60,7 @@ img { display: block; }
 
 .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--topbar); }
 .brand { display: flex; align-items: center; gap: .3em; font-weight: 800; font-size: 18px; letter-spacing: .5px; }
-.brand img { width: 36px; height: 36px; margin: -4px 2px -4px 0; }   /* el margen negativo evita que la barra crezca */
+.brand .logo { width: 36px; height: 36px; flex: none; color: var(--accent); margin: -4px 2px -4px 0; }   /* el margen negativo evita que la barra crezca */
 .brand span { color: var(--accent); }
 .setinfo { color: var(--muted); font-size: 13px; }
 .spacer { flex: 1; }
