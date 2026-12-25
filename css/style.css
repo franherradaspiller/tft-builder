@@ -5,7 +5,7 @@
   --line: #2a3142;
   --text: #e8ecf3;
   --muted: #8b93a7;
-  --accent: #e0b74f;
+  --accent: #c084fc;
   --c1: #9aa4b1; --c2: #22c55e; --c3: #3b82f6; --c4: #a855f7; --c5: #eab308; --c7: #f97316;
   --tS: #f5f5f5; --tA: #d4d4d4; --tB: #b3b3b3; --tC: #929292; --tX: #737373;
   --bronze: #a86b3c; --silver: #9ca8b8; --gold: #e3b341; --prism: linear-gradient(135deg,#7dd3fc,#f0abfc,#fde68a);
@@ -28,7 +28,7 @@
    Escala de grises neutra: el más claro es #e2e2e2, nunca blanco. */
 :root[data-theme="light"] {
   --bg: #c8c8c8; --panel: #e2e2e2; --panel2: #d5d5d5; --line: #b3b3b3;
-  --text: #1a1a1a; --muted: #555555; --accent: #a87a16;
+  --text: #1a1a1a; --muted: #555555; --accent: #a855f7;
   --topbar: #d9d9d9; --cell-frame: #adadad; --cell-inner: #cbcbcb; --ticon: #a6a6a6;
   --tip: #e2e2e2; --hover: rgba(0,0,0,.06); --drop: rgba(0,0,0,.07); --thumb-hover: #9a9a9a; --tS: #ebebeb; --tA: #cdcdcd;
   color-scheme: light;
@@ -36,7 +36,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
     --bg: #c8c8c8; --panel: #e2e2e2; --panel2: #d5d5d5; --line: #b3b3b3;
-    --text: #1a1a1a; --muted: #555555; --accent: #a87a16;
+    --text: #1a1a1a; --muted: #555555; --accent: #a855f7;
     --topbar: #d9d9d9; --cell-frame: #adadad; --cell-inner: #cbcbcb; --ticon: #a6a6a6;
     --tip: #e2e2e2; --hover: rgba(0,0,0,.06); --drop: rgba(0,0,0,.07); --thumb-hover: #9a9a9a; --tS: #ebebeb; --tA: #cdcdcd;
     color-scheme: light;
@@ -61,11 +61,9 @@ img { display: block; }
 .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--topbar); }
 /* Oxanium ExtraBold (Severin Meyer, licencia SIL OFL 1.1), recortada a las letras del título */
 @font-face { font-family: 'Titulo'; font-weight: 800; src: url(data:font/woff2;base64,d09GMgABAAAAAAU4ABIAAAAACZgAAATVAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgTgcKgZgP1NUQVQqAHQIFgmBEREICoRYg3gBNgIkAywLGAAEIAWDWgcgDIElG+EHAB6FTVlfOGEy+c3k5FUnR/4TbtabPxNpQqpUPDWFpWs1E+orZvREnJ6ze24CD5+39/+2W5BYBElAWcDlnQcSYRdYTPU/gDrs6fdzdaLXd10tdK9rbf9NVJI7ZpFISRwhueWlNdxDJ/E2RWdCsMjSzNrYxr9rAQNYAABAGMYHwwCaRA60VDV0wPcY3bgavgQA34yu3bl+NVSoCQJxH1SkhAC0mCQTAADeN/uGjwGcatu8vxODZWSEkyhUPhiikhAAADiBYTgF17oAgJC9yydLxYaNwP1FZnETEtBBPQB29pfCbjj8DZBl4KYPDyILbioh3mz8zb/U+CWo0AlS3024+oQBKwaIQufU9EYGAIQBwDo3AQAE4AArjgGshBGAlT9OMJWp0sFpxrz1Nv0CRmRM/G33gHvd7DIXu9A5zooRO9JLKruAHaZPvSvpT2+DzWO94wewFT11m98Ny+qiKjH1sH/BONx2/EqXWe0a9VRvng7zlCy4jgNBU3G+hwVRJjDAzLWh3iVtuQkJKIaUkqjzmOPZvjIBfu9caZpmVYItoWp0wlWvqq0nodf/oYDALDDs9+YHAHQAEALwBRwAcD4AABCA04DHwUwMJBF+g6r1G6AKoeoWXTIWgL2pBYV3AXu1Ln2BsX2axvqQSwAWbfNw+EGrmtQNOF1PCYure68S1FywJhcAC/IZ6ABHvz5d75pWqmOg6aK7Ld5bCZfO30BbJ7DESt1cpxAGHmv5phN1Hs+K+BVpZ2jLKrTlbr7IretDuu6++EyGtdrODHEa2CcXLzsUenHoL4Gh1ouLLn4y+KZgI9/96OLigRfdn6YvXnOxYWz5+TQM/wHd/uy7NMNmSWqDlTkvOjDUHcwwjNk7Zy11Xnj9hYtOq9vqW/ym7o7Kf/z0TwNKnk2qXr22MmfwYNjsVr3YPe/ebBhbDrit6YsGAJSMalgIqMcQ8wdQ/BU/lJFrL9Fk9YAJQBDF7LcJGJDyOg77HbLkJ8hQ5+iKyacHqkabEox4i5/hS+W3EyCnSIb3LctJ4E0GCuewHFFVbL9VERRfQRlSSdbmXmuOHQxA8P2oZ2bYr+A3VedfAsCbLUMAgHfO/+by/36TxR/kjwCQEQBg8HpCHrBVC4ARK+nZhYY8DU3ZnAVXIyzbUJB1TyRsKItmlMRVKMkulPgRwAA6B2EpCSGACngQ6TgC+FiPY9UHwGWATmUSXUYlvh6lcnlenin8qJKIsFBkiZHMwQBL1H1ApiAwulBujbW2WW/GlGkbmRzslshl6jDNydRsq1GrzdhkFVOL9daY5TRuI1OpTTaatsZ6G5hSTdtoo7U2yGNjM2WG/3+TMdnGrbGKzQZOm63itI3TejZrVps7bfWtKm210XqjGnZ9ljZOUzaZN2o9h2x2SchnzpUfS3gWvAtcw2Iz1ljNLJOPAOvWwEgffVkpnzeBg6B6b8sBizcDlFyKlMpzWa7IVabZtJijOT4vbeXnsevYdXSnuEt5UnqanlG+oq/4n0qIxnRuEWE8TAoXERTFVsi5LJfnUb6oEQ2sl3qlfj6tzLBZsUneRtuVHWyXdEQ+Vs/1PHE+nS/dSY/JT7Jn6Q35TfqT/uapPg4fwU9B/dpznLFTeuvbezx7oyM9iN6GNmyMv5N5D02cDAAAAA==) format('woff2'); }
-.brand { --violeta: #c084fc; display: flex; align-items: center; gap: .3em; font: 800 21px/1.2 'Titulo', system-ui, sans-serif; }
-:root[data-theme="light"] .brand { --violeta: #a855f7; }
-@media (prefers-color-scheme: light) { :root:not([data-theme]) .brand { --violeta: #a855f7; } }
-.brand .logo { width: 36px; height: 36px; flex: none; color: var(--violeta); margin: -4px 2px -4px 0; }   /* el margen negativo evita que la barra crezca */
-.brand span { color: var(--violeta); }
+.brand { display: flex; align-items: center; gap: .3em; font: 800 21px/1.2 'Titulo', system-ui, sans-serif; }
+.brand .logo { width: 36px; height: 36px; flex: none; color: var(--accent); margin: -4px 2px -4px 0; }   /* el margen negativo evita que la barra crezca */
+.brand span { color: var(--accent); }
 .setinfo { color: var(--muted); font-size: 13px; }
 .spacer { flex: 1; }
 .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
@@ -116,7 +114,7 @@ img { display: block; }
 .comp-chip .trend { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 4px; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; z-index: 2; }
 .trend.up { background: #84cc16; color: #111; }
 .trend.down { background: #dc2626; color: #fff; }
-.trend.new { background: #eab308; color: #111; }
+.trend.new { background: var(--accent); color: #111; }
 .trend.xt { background: #f97316; color: #111; }
 .comp-chip .del { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #dc2626; border: 0; font-size: 11px; line-height: 18px; cursor: pointer; display: none; z-index: 3; }
 .editing .comp-chip .del { display: block; }
