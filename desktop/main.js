@@ -1,0 +1,197 @@
+// App de escritorio de TFT Builder: el builder completo en una ventana y un overlay chico siempre visible.
+// El overlay es una ventana común encima del juego: no toca el juego, no lee su memoria ni la partida.
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, protocol, net, screen, shell, nativeImage, Notification } = require('electron');
+const fs = require('fs'), path = require('path');
+const { pathToFileURL } = require('url');
+const { limpiar } = require('./comps');
+const tft = require('./tft'), update = require('./update');
+
+const SITIO = path.join(__dirname, 'sitio');
+const COMPS_URL = 'https://franherradaspiller.github.io/tft-builder/data/comps19.js'; // se renueva todos los días
+const KEY_SHOW = 'CommandOrControl+Shift+O', KEY_LOCK = 'CommandOrControl+Shift+L';
+let builder = null, overlay = null, tray = null, locked = false, quitting = false;
+let stopWatch = null, up = null;
+const HIDDEN = process.argv.includes('--hidden'); // así la abre Windows al iniciar, si se eligió que se abra con TFT
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'tft', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+if (!app.requestSingleInstanceLock()) app.quit();
+app.setAppUserModelId('io.github.franherradaspiller.tftbuilder'); // para que Windows muestre los avisos
+app.on('second-instance', (e, argv) => { if (!argv.includes('--hidden')) { showBuilder(); setVisible(true); } });
+
+const inData = f => path.join(app.getPath('userData'), f);
+const readJson = f => { try { return JSON.parse(fs.readFileSync(inData(f), 'utf8')); } catch { return {}; } };
+
+const settings = () => readJson('ajustes.json');
+const saveSetting = o => fs.writeFileSync(inData('ajustes.json'), JSON.stringify({ ...settings(), ...o }));
+function notify(body, onClick) {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title: 'TFT Builder', body, icon: path.join(SITIO, 'icons/icon-192.png') });
+  if (onClick) n.on('click', onClick);
+  n.show();
+}
+
+// Comps del día: baja el archivo del sitio publicado y lo guarda. Sin internet quedan las últimas.
+async function updateComps() {
+  try {
+    const r = await net.fetch(COMPS_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+    const js = r.ok && limpiar(await r.text());
+    if (js) fs.writeFileSync(inData('comps19.js'), js);
+  } catch { /* sin conexión */ }
+}
+
+function serve(req) {
+  const p = decodeURIComponent(new URL(req.url).pathname);
+  if (p === '/data/comps19.js' && fs.existsSync(inData('comps19.js'))) return net.fetch(pathToFileURL(inData('comps19.js')).href);
+  const file = path.normalize(path.join(SITIO, p === '/' ? 'index.html' : p));
+  if (!file.startsWith(SITIO + path.sep) || !fs.existsSync(file)) return new Response('', { status: 404 });
+  return net.fetch(pathToFileURL(file).href);
+}
+
+const web = { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false };
+app.on('web-contents-created', (e, wc) => {
+  wc.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  wc.on('will-navigate', (ev, url) => { if (!url.startsWith('tft://')) { ev.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
+});
+
+function showBuilder() {
+  if (builder) { if (builder.isMinimized()) builder.restore(); builder.show(); builder.focus(); return; }
+  builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#0d0f14', icon: path.join(SITIO, 'icons/icon-192.png'), webPreferences: web });
+  builder.loadURL('tft://app/index.html');
+  builder.webContents.on('did-finish-load', sendUpdate);
+  builder.on('closed', () => {
+    builder = null;
+    if (quitting || settings().avisoBandeja) return;
+    saveSetting({ avisoBandeja: true });
+    notify('Still running in the background. Use the icon next to the clock to open it or quit.');
+  });
+}
+
+function createOverlay() {
+  const pos = readJson('overlay.json');
+  const area = screen.getPrimaryDisplay().workArea;
+  let x = area.x + 16, y = area.y + 90;
+  // solo se usa la posición guardada si sigue cayendo en alguna pantalla
+  if (Number.isInteger(pos.x) && Number.isInteger(pos.y) && screen.getAllDisplays().some(({ workArea: a }) => pos.x >= a.x - 50 && pos.x < a.x + a.width - 60 && pos.y >= a.y && pos.y < a.y + a.height - 40)) ({ x, y } = pos);
+  overlay = new BrowserWindow({
+    x, y, width: 381, height: 420, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false,
+    fullscreenable: false, skipTaskbar: true, hasShadow: false,
+    focusable: false,   // tocarlo no le saca el foco al juego
+    webPreferences: { ...web, backgroundThrottling: false },
+  });
+  overlay.setAlwaysOnTop(true, 'screen-saver');
+  overlay.loadURL('tft://app/overlay.html');
+  overlay.once('ready-to-show', () => { if (!HIDDEN) setVisible(true); });
+  overlay.webContents.on('did-finish-load', () => overlay.webContents.send('locked', locked));
+  let t;
+  overlay.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (overlay) { const [px, py] = overlay.getPosition(); fs.writeFileSync(inData('overlay.json'), JSON.stringify({ x: px, y: py })); } }, 400); });
+  overlay.on('close', e => { if (!quitting) { e.preventDefault(); setVisible(false); } });
+  overlay.on('closed', () => { overlay = null; });
+}
+function setVisible(on) {
+  if (!overlay) return;
+  if (on) { overlay.showInactive(); overlay.setAlwaysOnTop(true, 'screen-saver'); overlay.moveTop(); } else overlay.hide();
+  menu();
+}
+function setLocked(on) {
+  if (!overlay) return;
+  locked = on;
+  overlay.setIgnoreMouseEvents(on);
+  overlay.webContents.send('locked', on);
+  menu();
+}
+// Abrirse con TFT: la app arranca con Windows sin mostrar nada y aparece cuando se abre el juego
+function openWithTft(on) {
+  if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: on, args: ['--hidden'] });
+  if (stopWatch) { stopWatch(); stopWatch = null; }
+  if (on) stopWatch = tft.watch(open => setVisible(open));
+}
+function setOpenWithTft(on) { saveSetting({ abrirConTft: on }); openWithTft(on); menu(); }
+
+function sendUpdate() { if (builder && up) builder.webContents.send('update', up.state); }
+let announced = null, asked = false;
+function onUpdate(st) {
+  if (st.status === 'available' && announced !== st.version) { announced = st.version; notify(`Version ${st.version} is available. Click to update.`, () => { showBuilder(); updateClick(); }); }
+  if (asked && st.status === 'none') notify(`You have the latest version (${app.getVersion()}).`);
+  if (asked && st.status === 'error') notify('Could not update. Check your connection and try again later.');
+  if (['none', 'error', 'available'].includes(st.status)) asked = false;
+  sendUpdate(); menu();
+}
+function updateClick() {
+  if (!up) return;
+  const s = up.state.status;
+  if (s === 'available') { asked = true; up.download(); }
+  else if (s === 'ready') { quitting = true; up.install(); }
+  else if (s !== 'downloading' && s !== 'checking') { asked = true; up.check(); }
+}
+function updateLabel() {
+  const st = up ? up.state : { status: 'idle' };
+  return { available: `Update to ${st.version}`, downloading: `Downloading update… ${st.percent}%`, ready: 'Restart to update', checking: 'Checking for updates…' }[st.status] || 'Check for updates';
+}
+
+const toggle = () => overlay && setVisible(!overlay.isVisible());
+
+function buildMenu() {
+  return Menu.buildFromTemplate([
+    { label: 'Open builder', click: showBuilder },
+    { label: 'Show overlay', type: 'checkbox', checked: !!overlay && overlay.isVisible(), accelerator: KEY_SHOW, click: toggle },
+    { label: 'Clicks go through overlay', type: 'checkbox', checked: locked, accelerator: KEY_LOCK, click: () => setLocked(!locked) },
+    { type: 'separator' },
+    { label: 'Open only with TFT', type: 'checkbox', checked: !!settings().abrirConTft, click: i => setOpenWithTft(i.checked) },
+    { label: updateLabel(), enabled: !!up && !['downloading', 'checking'].includes(up.state.status), click: updateClick },
+    { label: `Version ${app.getVersion()}`, enabled: false },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() },
+  ]);
+}
+function menu() { if (tray) tray.setContextMenu(buildMenu()); }
+
+// Electron no trae prompt(): ventanita propia. Va por file:// para que corra en otro proceso que el builder,
+// que queda esperando la respuesta.
+ipcMain.on('prompt', (e, msg, value) => {
+  const parent = BrowserWindow.fromWebContents(e.sender);
+  const w = new BrowserWindow({ parent, modal: true, width: 420, height: 190, resizable: false, minimizable: false, maximizable: false, autoHideMenuBar: true, title: 'TFT Builder', backgroundColor: '#151922',
+    webPreferences: { preload: path.join(__dirname, 'prompt-preload.js'), contextIsolation: true, sandbox: true } });
+  let answer = null;
+  w.webContents.ipc.on('answer', (ev, v) => { answer = typeof v === 'string' ? v : null; w.close(); });
+  w.on('closed', () => { e.returnValue = answer; });
+  w.loadFile(path.join(__dirname, 'prompt.html')).then(() => w.webContents.send('ask', msg, value));
+});
+
+const fromOverlay = e => overlay && e.sender === overlay.webContents;
+ipcMain.on('overlay', (e, what) => {
+  if (what === 'toggle') toggle();
+  else if (what === 'hide') setVisible(false);
+  else if (what === 'lock') setLocked(!locked);
+  else if (what === 'menu' && builder) buildMenu().popup({ window: builder });
+  else if (what === 'update') updateClick();
+});
+ipcMain.on('overlay-size', (e, w, h) => {
+  if (!fromOverlay(e) || !Number.isFinite(w) || !Number.isFinite(h)) return;
+  const [x, y] = overlay.getPosition();
+  overlay.setBounds({ x, y, width: Math.min(700, Math.max(200, Math.round(w))), height: Math.min(1400, Math.max(34, Math.round(h))) });
+});
+
+app.on('before-quit', () => { quitting = true; });
+app.on('window-all-closed', () => {});   // queda en la bandeja hasta elegir Quit
+app.on('will-quit', () => globalShortcut.unregisterAll());
+app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null);
+  protocol.handle('tft', serve);
+  // con internet lenta no se espera: se abre con las últimas comps guardadas
+  await Promise.race([updateComps(), new Promise(ok => setTimeout(ok, 2500))]);
+  try {
+    tray = new Tray(nativeImage.createFromPath(path.join(SITIO, 'icons/icon-192.png')).resize({ width: 16, height: 16 }));
+    tray.setToolTip('TFT Builder');
+    tray.on('click', showBuilder);
+  } catch { /* sin bandeja */ }
+  if (app.isPackaged && process.platform === 'win32') up = update.create(require('electron-updater').autoUpdater, onUpdate);
+  if (!HIDDEN) showBuilder();
+  createOverlay();
+  if (settings().abrirConTft) openWithTft(true);
+  const ok = [globalShortcut.register(KEY_SHOW, toggle), globalShortcut.register(KEY_LOCK, () => setLocked(!locked))];
+  if (ok.includes(false)) notify('Another program is using ' + (ok[0] ? 'Ctrl+Shift+L' : 'Ctrl+Shift+O') + '. Use the TFT Builder icon next to the clock instead.');
+  menu();
+  // si la app queda abierta varios días, las comps nuevas aparecen al reabrir las ventanas
+  setInterval(updateComps, 6 * 3600e3);
+  if (up) { setTimeout(() => up.check(), 8000); setInterval(() => up.check(), 6 * 3600e3); }
+});

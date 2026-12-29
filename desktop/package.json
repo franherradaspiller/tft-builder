@@ -1,0 +1,45 @@
+{
+  "name": "tft-builder-overlay",
+  "productName": "TFT Builder",
+  "version": "1.3.0",
+  "description": "TFT Builder con overlay para tener la comp encima del juego",
+  "author": "TFT Builder",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "sitio": "node copiar-sitio.js",
+    "start": "npm run sitio && electron .",
+    "build": "npm run sitio && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.franherradaspiller.tftbuilder",
+    "files": [
+      "*.js",
+      "!copiar-sitio.js",
+      "prompt.html",
+      "sitio/**/*"
+    ],
+    "win": {
+      "icon": "sitio/icons/icon-512.png",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "TFT-Builder-Setup.exe",
+      "shortcutName": "TFT Builder"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "franherradaspiller",
+      "repo": "tft-builder"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

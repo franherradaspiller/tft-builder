@@ -1082,7 +1082,11 @@
     } catch { return null; }
   }
 
-  function renderAll() { renderTabs(); renderHeader(); renderTierlist(); renderTraits(); renderBoard(); renderFill(); renderPool(); renderComponents(); renderAugments(); }
+  function renderAll() {
+    // el overlay de la app de escritorio (overlay.html) muestra la última comp elegida acá
+    if (activeId) try { localStorage.setItem('tft-overlay-comp', activeId); } catch { /* sin almacenamiento */ }
+    renderTabs(); renderHeader(); renderTierlist(); renderTraits(); renderBoard(); renderFill(); renderPool(); renderComponents(); renderAugments();
+  }
 
   // ---------------- Inicio ----------------
   $('#setinfo').textContent = `Set ${D.set} · ${D.setName} · Patch ${D.patch} · ${D.champions.length} champions`;

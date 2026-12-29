@@ -68,6 +68,8 @@ img { display: block; }
 .spacer { flex: 1; }
 .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
 .btn:hover { border-color: var(--accent); }
+.btn.update { background: var(--accent); border-color: var(--accent); color: #15101d; font-weight: 600; }
+.btn.update:disabled { opacity: .7; cursor: default; }
 .btn.icon { display: inline-flex; align-items: center; justify-content: center; padding: 6px 9px; color: var(--text); }
 .btn.icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn.icon:hover { color: var(--accent); }
