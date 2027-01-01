@@ -177,6 +177,7 @@
     return order.length;
   }
 
+  let playing = !app;          // la partida la inicia y la termina el jugador con un botón
   let empty = false, turn = 0; // la ventana de los ítems se esconde si no hay nada que mostrar
   function render() {
     turn++;
@@ -185,13 +186,14 @@
     const units = unitsOf(c, st);
     if (ITEMS) {
       $('ovKeys').hidden = false; $('ovBody').hidden = true;
-      empty = !(c && renderKeys(c, units)) || mini;
+      empty = !(c && renderKeys(c, units)) || mini || !playing;
       return fit();
     }
+    $('ov').classList.toggle('idle', !playing); $('ovStart').hidden = playing; $('ovHead').hidden = !playing;
     $('ovName').replaceChildren(...(c ? [el('span', 'tier', c.tier || '–'), el('span', '', c.name)] : [el('span', '', 'Choose a comp')]), el('i', '', '▾'));
     $('ovName').setAttribute('aria-expanded', String(listOpen));
-    $('ovList').hidden = mini || !listOpen;
-    $('ovBody').hidden = mini || listOpen || !c;
+    $('ovList').hidden = mini || !listOpen || !playing;
+    $('ovBody').hidden = mini || listOpen || !c || !playing;
     if (listOpen) renderList();
     if (c) {
       tabs($('ovStages'), [['early', 'Early'], ['late', 'Late']], st, s => { setStage(s); render(); popIn(); });
@@ -275,7 +277,14 @@
   $('ovOpacity').onclick = () => { const to = OPS[(OPS.indexOf(op) + 1) % OPS.length]; set('tft-overlay-opacidad', to); fade(to); };
   if (app) {
     $('ovLock').onclick = () => app.lock();
-    $('ovClose').onclick = () => app.hide();
+    $('ovClose').onclick = $('ovGo').onclick = () => app.match();
+    app.onMatch(async on => {
+      if (on === playing) return;
+      playing = on;
+      if (on && !ITEMS) { got.clear(); saveGot(); setMini(false); listOpen = !find(compId); } // partida nueva: sin marcas; sin comp, se elige ahí
+      if (ITEMS) { if (on) { loadGot(); mini = false; } return render(); }
+      grow(render); if (on) popIn();
+    });
     app.onLock(on => {
       if (on === $('ov').classList.contains('locked')) return;
       $('ov').classList.toggle('locked', on); // los botones se funden por CSS

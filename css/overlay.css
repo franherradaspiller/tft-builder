@@ -24,6 +24,12 @@ img { display: block; }
 .ov-ring { position: absolute; z-index: 9; pointer-events: none; background: #4ade80; clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 9%, 8% 29%, 8% 71%, 50% 91%, 92% 71%, 92% 29%, 50% 9%); }
 .ov-scan { position: absolute; z-index: 9; pointer-events: none; left: 0; right: 0; height: 3px; background: var(--accent); box-shadow: 0 0 14px 4px var(--accent); }
 
+.ov.idle { width: max-content; border-radius: 20px; }
+/* se arrastra desde los puntitos */
+.ov-start { display: flex; align-items: center; padding: 3px 4px 3px 0; -webkit-app-region: drag; }
+.ov-start::before { content: ""; width: 8px; height: 16px; margin: 0 4px 0 12px; background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 4px 5.3px; }
+.ov-start button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px 0 10px; border-radius: 16px; background: var(--accent); color: #15101d; font-weight: 700; -webkit-app-region: no-drag; }
+.ov-start svg { width: 15px; fill: currentColor; }
 .ov-head { display: flex; align-items: center; gap: 2px; padding: 4px 6px 4px 8px; background: var(--panel2); -webkit-app-region: drag; }
 .ov-head button { -webkit-app-region: no-drag; }
 .ov-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; text-align: left; height: 28px; }

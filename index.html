@@ -44,7 +44,7 @@
   <input type="file" id="fileImport" accept=".json,application/json" hidden>
   <button class="btn update" id="btnUpdate" hidden></button>
   <button class="btn" id="btnApp" title="App options: open with TFT, updates, quit" hidden>App</button>
-  <button class="btn" id="btnOverlay" title="Show or hide the in-game overlay (Ctrl+Shift+O)" hidden>Overlay</button>
+  <button class="btn" id="btnOverlay" title="Show the in-game overlay with the comp you chose (Ctrl+Shift+O)" hidden>Start match</button>
   <div class="theme-switch" id="themeSwitch" role="radiogroup" aria-label="Theme">
     <button type="button" data-t="light" role="radio" title="Light theme" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button>
     <button type="button" data-t="auto" role="radio" title="Auto (follows the system)" aria-label="Auto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" class="fill"/></svg></button>
@@ -182,7 +182,8 @@
 </script>
 <script>
   // Botón del overlay: solo aparece en la app de escritorio (carpeta desktop)
-  if (window.tftApp) { var bo = document.getElementById('btnOverlay'); bo.hidden = false; bo.addEventListener('click', function () { window.tftApp.toggle(); });
+  if (window.tftApp) { var bo = document.getElementById('btnOverlay'); bo.hidden = false; bo.addEventListener('click', function () { window.tftApp.match(); });
+    window.tftApp.onMatch(function (on) { bo.textContent = on ? 'End match' : 'Start match'; bo.classList.toggle('update', on); });
     var ba = document.getElementById('btnApp'); ba.hidden = false; ba.addEventListener('click', function () { window.tftApp.menu(); });
     var bu = document.getElementById('btnUpdate'); bu.addEventListener('click', function () { window.tftApp.update(); });
     window.tftApp.onUpdate(function (st) {

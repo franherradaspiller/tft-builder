@@ -8,7 +8,8 @@
 </head>
 <body>
 <div class="ov" id="ov">
-  <header class="ov-head">
+  <div class="ov-start" id="ovStart" hidden><button id="ovGo" title="Start match: show the overlay (Ctrl+Shift+O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Start match</button></div>
+  <header class="ov-head" id="ovHead">
     <button class="ov-name" id="ovName" title="Choose a comp" aria-expanded="false"></button>
     <div class="ov-grip" title="Drag to move" aria-hidden="true"></div>
     <button class="ov-btn" id="ovSmaller" title="Smaller" aria-label="Smaller">A−</button>
@@ -16,7 +17,7 @@
     <button class="ov-btn" id="ovOpacity" title="Transparency" aria-label="Transparency">◐</button>
     <button class="ov-btn" id="ovMini" title="Minimize to one line" aria-label="Minimize to one line">–</button>
     <button class="ov-btn" id="ovLock" title="Let clicks go through to the game (Ctrl+Shift+L to undo)" aria-label="Lock: clicks go through to the game"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
-    <button class="ov-btn" id="ovClose" title="Hide (Ctrl+Shift+O to bring it back)" aria-label="Hide">×</button>
+    <button class="ov-btn" id="ovClose" title="End match (Ctrl+Shift+O only hides it)" aria-label="End match">×</button>
   </header>
   <div class="ov-list" id="ovList" hidden>
     <div class="ov-tabs" id="ovSites"></div>

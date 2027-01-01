@@ -10,7 +10,10 @@ const SITIO = path.join(__dirname, 'sitio');
 const COMPS_URL = 'https://franherradaspiller.github.io/tft-builder/data/comps19.js'; // se renueva todos los días
 const KEY_SHOW = 'CommandOrControl+Shift+O', KEY_LOCK = 'CommandOrControl+Shift+L';
 let builder = null, tray = null, locked = false, quitting = false;
-let shown = false; // el overlay aparece al abrirse TFT (o a mano, con el botón o el atajo) y se va al cerrarse; la ventana de los ítems además se esconde si no tiene nada
+// El overlay sale cuando el jugador toca «Start match» (la app no sabe si hay partida: no lee el juego).
+// Con TFT abierto y sin partida iniciada se ve solo ese botón, chiquito.
+let playing = false, hidden = false, tftOpen = false;
+let shown = false; // si corresponde mostrar algo ahora; la ventana de los ítems además se esconde si no tiene nada
 const parts = []; // ventanas del overlay: { name, win, empty }
 let up = null;
 const HIDDEN = process.argv.includes('--hidden'); // así la abre Windows al iniciar, si se eligió que se abra con TFT
@@ -59,7 +62,7 @@ function showBuilder() {
   if (builder) { if (builder.isMinimized()) builder.restore(); builder.show(); builder.focus(); return; }
   builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#0d0f14', icon: path.join(SITIO, 'icons/icon-192.png'), webPreferences: web });
   builder.loadURL('tft://app/index.html');
-  builder.webContents.on('did-finish-load', sendUpdate);
+  builder.webContents.on('did-finish-load', () => { sendUpdate(); builder.webContents.send('match', playing); });
   builder.on('closed', () => {
     builder = null;
     if (quitting || settings().avisoBandeja) return;
@@ -88,13 +91,13 @@ function createPart(name, width, height, right) {
   win.webContents.on('did-finish-load', () => win.webContents.send('locked', locked));
   let t;
   win.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (win.isDestroyed()) return; fs.writeFileSync(inData(file), JSON.stringify(win.getBounds())); setAnchor(part); }, 400); });
-  win.on('close', e => { if (!quitting) { e.preventDefault(); setVisible(false); } });
+  win.on('close', e => { if (!quitting) { e.preventDefault(); setMatch(false); } });
   win.on('closed', () => { parts.splice(parts.indexOf(part), 1); });
 }
 function createOverlay() {
   createPart('items', 400, 180, false);
   createPart('tablero', 437, 300, true);
-  tft.watch(setVisible);
+  tft.watch(onTft);
 }
 // La ventana cuelga del borde más cercano a la orilla de la pantalla: abajo crece hacia arriba
 function setAnchor(part) {
@@ -112,10 +115,20 @@ function showPart(part) {
   else part.timer = setTimeout(() => { if (!win.isDestroyed()) win.hide(); }, 430);
   win.webContents.send('visible', on);
 }
-function setVisible(on) { shown = on; parts.forEach(showPart); menu(); }
+function refresh() { shown = playing ? !hidden : tftOpen; parts.forEach(showPart); mouse(); menu(); }
+function sendMatch() { [builder, ...parts.map(p => p.win)].forEach(w => w && w.webContents.send('match', playing)); }
+function setMatch(on) {
+  const gone = !on && !tftOpen;
+  playing = on; hidden = false;
+  // si no queda nada a la vista, el contenido cambia recién cuando terminó de irse
+  if (gone) { refresh(); if (builder) builder.webContents.send('match', false); setTimeout(() => { if (!playing) sendMatch(); }, 450); }
+  else { sendMatch(); refresh(); }
+}
+function onTft(open) { tftOpen = open; if (!open && playing) setMatch(false); else refresh(); }
+const mouse = () => parts.forEach(({ win }) => win.setIgnoreMouseEvents(locked && playing)); // el botón de iniciar siempre se puede tocar
 function setLocked(on) {
   locked = on;
-  parts.forEach(({ win }) => { win.setIgnoreMouseEvents(on); win.webContents.send('locked', on); });
+  mouse(); parts.forEach(({ win }) => win.webContents.send('locked', on));
   menu();
 }
 function resizePart(part, w, h) {
@@ -129,7 +142,7 @@ function resizePart(part, w, h) {
   }
   showPart(part);
 }
-// Abrirse con TFT: la app arranca con Windows sin mostrar nada; el overlay aparece cuando se abre el juego
+// Abrirse con TFT: la app arranca con Windows sin mostrar nada; el botón de iniciar partida aparece cuando se abre el juego
 function openWithTft(on) {
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: on, args: ['--hidden'] });
 }
@@ -156,12 +169,14 @@ function updateLabel() {
   return { available: `Update to ${st.version}`, downloading: `Downloading update… ${st.percent}%`, ready: 'Restart to update', checking: 'Checking for updates…' }[st.status] || 'Check for updates';
 }
 
-const toggle = () => setVisible(!shown);
+// El atajo inicia la partida; con la partida iniciada, esconde y muestra sin borrar las marcas
+const toggle = () => { if (!playing) setMatch(true); else { hidden = !hidden; refresh(); } };
 
 function buildMenu() {
   return Menu.buildFromTemplate([
     { label: 'Open builder', click: showBuilder },
-    { label: 'Show overlay', type: 'checkbox', checked: shown, accelerator: KEY_SHOW, click: toggle },
+    { label: playing ? 'End match' : 'Start match', click: () => setMatch(!playing) },
+    { label: 'Show overlay', type: 'checkbox', checked: playing && !hidden, enabled: playing, accelerator: KEY_SHOW, click: toggle },
     { label: 'Clicks go through overlay', type: 'checkbox', checked: locked, accelerator: KEY_LOCK, click: () => setLocked(!locked) },
     { type: 'separator' },
     { label: 'Open only with TFT', type: 'checkbox', checked: !!settings().abrirConTft, click: i => setOpenWithTft(i.checked) },
@@ -186,8 +201,7 @@ ipcMain.on('prompt', (e, msg, value) => {
 });
 
 ipcMain.on('overlay', (e, what) => {
-  if (what === 'toggle') toggle();
-  else if (what === 'hide') setVisible(false);
+  if (what === 'match') setMatch(!playing);
   else if (what === 'lock') setLocked(!locked);
   else if (what === 'menu' && builder) buildMenu().popup({ window: builder });
   else if (what === 'update') updateClick();
