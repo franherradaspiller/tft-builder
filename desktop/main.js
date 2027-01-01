@@ -1,5 +1,5 @@
-// App de escritorio de TFT Builder: el builder completo en una ventana y un overlay chico siempre visible.
-// El overlay es una ventana común encima del juego: no toca el juego, no lee su memoria ni la partida.
+// App de escritorio de TFT Builder: el builder completo en una ventana y un overlay siempre visible.
+// El overlay son dos ventanas comunes (ítems abajo a la izquierda, tablero abajo a la derecha) encima del juego: no toca el juego, no lee su memoria ni la partida.
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, protocol, net, screen, shell, nativeImage, Notification } = require('electron');
 const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
@@ -9,7 +9,9 @@ const tft = require('./tft'), update = require('./update');
 const SITIO = path.join(__dirname, 'sitio');
 const COMPS_URL = 'https://franherradaspiller.github.io/tft-builder/data/comps19.js'; // se renueva todos los días
 const KEY_SHOW = 'CommandOrControl+Shift+O', KEY_LOCK = 'CommandOrControl+Shift+L';
-let builder = null, overlay = null, tray = null, locked = false, quitting = false;
+let builder = null, tray = null, locked = false, quitting = false;
+let shown = false; // si el jugador quiere ver el overlay; la ventana de los ítems además se esconde si no tiene nada
+const parts = []; // ventanas del overlay: { name, win, empty }
 let stopWatch = null, up = null;
 const HIDDEN = process.argv.includes('--hidden'); // así la abre Windows al iniciar, si se eligió que se abra con TFT
 
@@ -66,38 +68,55 @@ function showBuilder() {
   });
 }
 
-function createOverlay() {
-  const pos = readJson('overlay.json');
+function createPart(name, width, height, right) {
+  const file = `overlay-${name}.json`, pos = readJson(file);
   const area = screen.getPrimaryDisplay().workArea;
-  let x = area.x + 16, y = area.y + 90;
+  let b = { x: right ? area.x + area.width - width - 16 : area.x + 16, y: area.y + area.height - height - 6, width, height };
   // solo se usa la posición guardada si sigue cayendo en alguna pantalla
-  if (Number.isInteger(pos.x) && Number.isInteger(pos.y) && screen.getAllDisplays().some(({ workArea: a }) => pos.x >= a.x - 50 && pos.x < a.x + a.width - 60 && pos.y >= a.y && pos.y < a.y + a.height - 40)) ({ x, y } = pos);
-  overlay = new BrowserWindow({
-    x, y, width: 381, height: 420, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false,
+  if (['x', 'y', 'width', 'height'].every(k => Number.isInteger(pos[k])) && screen.getAllDisplays().some(({ workArea: a }) => pos.x >= a.x - 50 && pos.x < a.x + a.width - 60 && pos.y >= a.y && pos.y < a.y + a.height - 30)) b = pos;
+  const win = new BrowserWindow({
+    ...b, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false,
     fullscreenable: false, skipTaskbar: true, hasShadow: false,
     focusable: false,   // tocarlo no le saca el foco al juego
     webPreferences: { ...web, backgroundThrottling: false },
   });
-  overlay.setAlwaysOnTop(true, 'screen-saver');
-  overlay.loadURL('tft://app/overlay.html');
-  overlay.once('ready-to-show', () => { if (!HIDDEN) setVisible(true); });
-  overlay.webContents.on('did-finish-load', () => overlay.webContents.send('locked', locked));
+  const part = { name, win, empty: true }; // vacía hasta que la página avisa su tamaño
+  parts.push(part);
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.loadURL(`tft://app/overlay.html?p=${name}`);
+  win.webContents.on('did-finish-load', () => win.webContents.send('locked', locked));
   let t;
-  overlay.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (overlay) { const [px, py] = overlay.getPosition(); fs.writeFileSync(inData('overlay.json'), JSON.stringify({ x: px, y: py })); } }, 400); });
-  overlay.on('close', e => { if (!quitting) { e.preventDefault(); setVisible(false); } });
-  overlay.on('closed', () => { overlay = null; });
+  win.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (!win.isDestroyed()) fs.writeFileSync(inData(file), JSON.stringify(win.getBounds())); }, 400); });
+  win.on('close', e => { if (!quitting) { e.preventDefault(); setVisible(false); } });
+  win.on('closed', () => { parts.splice(parts.indexOf(part), 1); });
 }
-function setVisible(on) {
-  if (!overlay) return;
-  if (on) { overlay.showInactive(); overlay.setAlwaysOnTop(true, 'screen-saver'); overlay.moveTop(); } else overlay.hide();
-  menu();
+function createOverlay() {
+  createPart('items', 400, 180, false);
+  createPart('tablero', 437, 300, true);
+  setVisible(!HIDDEN);
 }
+function showPart({ win, empty }) {
+  if (!shown || empty) return win.hide();
+  if (win.isVisible()) return;
+  win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop();
+}
+function setVisible(on) { shown = on; parts.forEach(showPart); menu(); }
 function setLocked(on) {
-  if (!overlay) return;
   locked = on;
-  overlay.setIgnoreMouseEvents(on);
-  overlay.webContents.send('locked', on);
+  parts.forEach(({ win }) => { win.setIgnoreMouseEvents(on); win.webContents.send('locked', on); });
   menu();
+}
+// Cambia el tamaño dejando quieto el borde más cercano a la orilla de la pantalla (abajo crece hacia arriba)
+function resizePart(part, w, h) {
+  part.empty = !w || !h;
+  if (!part.empty) {
+    const o = part.win.getBounds(), { bounds: d } = screen.getDisplayMatching(o);
+    const width = Math.min(760, Math.max(150, Math.round(w))), height = Math.min(1400, Math.max(34, Math.round(h)));
+    const x = o.x + o.width / 2 > d.x + d.width / 2 ? o.x + o.width - width : o.x;
+    const y = o.y + o.height / 2 > d.y + d.height / 2 ? Math.max(d.y, o.y + o.height - height) : o.y;
+    if (x !== o.x || y !== o.y || width !== o.width || height !== o.height) part.win.setBounds({ x, y, width, height });
+  }
+  showPart(part);
 }
 // Abrirse con TFT: la app arranca con Windows sin mostrar nada y aparece cuando se abre el juego
 function openWithTft(on) {
@@ -128,12 +147,12 @@ function updateLabel() {
   return { available: `Update to ${st.version}`, downloading: `Downloading update… ${st.percent}%`, ready: 'Restart to update', checking: 'Checking for updates…' }[st.status] || 'Check for updates';
 }
 
-const toggle = () => overlay && setVisible(!overlay.isVisible());
+const toggle = () => setVisible(!shown);
 
 function buildMenu() {
   return Menu.buildFromTemplate([
     { label: 'Open builder', click: showBuilder },
-    { label: 'Show overlay', type: 'checkbox', checked: !!overlay && overlay.isVisible(), accelerator: KEY_SHOW, click: toggle },
+    { label: 'Show overlay', type: 'checkbox', checked: shown, accelerator: KEY_SHOW, click: toggle },
     { label: 'Clicks go through overlay', type: 'checkbox', checked: locked, accelerator: KEY_LOCK, click: () => setLocked(!locked) },
     { type: 'separator' },
     { label: 'Open only with TFT', type: 'checkbox', checked: !!settings().abrirConTft, click: i => setOpenWithTft(i.checked) },
@@ -157,7 +176,6 @@ ipcMain.on('prompt', (e, msg, value) => {
   w.loadFile(path.join(__dirname, 'prompt.html')).then(() => w.webContents.send('ask', msg, value));
 });
 
-const fromOverlay = e => overlay && e.sender === overlay.webContents;
 ipcMain.on('overlay', (e, what) => {
   if (what === 'toggle') toggle();
   else if (what === 'hide') setVisible(false);
@@ -166,9 +184,8 @@ ipcMain.on('overlay', (e, what) => {
   else if (what === 'update') updateClick();
 });
 ipcMain.on('overlay-size', (e, w, h) => {
-  if (!fromOverlay(e) || !Number.isFinite(w) || !Number.isFinite(h)) return;
-  const [x, y] = overlay.getPosition();
-  overlay.setBounds({ x, y, width: Math.min(700, Math.max(200, Math.round(w))), height: Math.min(1400, Math.max(34, Math.round(h))) });
+  const part = parts.find(p => p.win.webContents === e.sender);
+  if (part && Number.isFinite(w) && Number.isFinite(h)) resizePart(part, w, h);
 });
 
 app.on('before-quit', () => { quitting = true; });

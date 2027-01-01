@@ -1,8 +1,8 @@
-/* Overlay de la app de escritorio: ventana chica y transparente que queda encima del juego. Siempre oscura. */
+/* Overlay de la app de escritorio: dos ventanas chicas y transparentes encima del juego, una con el tablero y otra (?p=items) con los ítems. Siempre oscuro. */
 :root {
   --bg: rgba(13,15,20,.97); --panel2: #1c2130; --line: #2a3142; --text: #e8ecf3; --muted: #a3abbd; --accent: #c084fc;
   --c1: #9aa4b1; --c2: #22c55e; --c3: #3b82f6; --c4: #a855f7; --c5: #eab308; --c7: #f97316;
-  --hex: 46px; color-scheme: dark;
+  --hex: 53px; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: transparent; overflow: hidden; }
@@ -11,8 +11,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 img { display: block; }
 [hidden] { display: none !important; }
-/* el ancho también está en js/overlay.js */
-.ov { width: 380px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ov { width: 436px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .ov.locked { border-color: transparent; }
 .ov.locked .ov-btn { display: none; }
 
@@ -39,7 +38,7 @@ img { display: block; }
 .ov-comps small { color: var(--muted); }
 .empty { padding: 14px 10px; color: var(--muted); text-align: center; }
 
-.ov-board { padding: 8px 8px 4px; }
+.ov-board { padding: 8px 8px 13px; }
 .brow { display: flex; gap: 3px; margin-bottom: -5px; }
 .brow.odd { margin-left: calc(var(--hex) / 2 + 1.5px); }
 .cell { position: relative; width: var(--hex); height: calc(var(--hex) * 1.12); flex: none; }
@@ -51,32 +50,34 @@ img { display: block; }
 .cost-4 { background: var(--c4); } .cost-5 { background: var(--c5); } .cost-7 { background: var(--c7); }
 .stars { position: absolute; top: -2px; left: 0; right: 0; text-align: center; font-size: 9px; line-height: 1; color: #fde047; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .its { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; justify-content: center; gap: 1px; }
-.its img { width: 13px; height: 13px; border-radius: 2px; border: 1px solid #000; }
+.its img { width: 15px; height: 15px; border-radius: 2px; border: 1px solid #000; }
 
-.ov-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 5px 8px; }
-.ov-row:empty, .ov-unlocks:empty { display: none; }
-.ov-row { align-items: flex-start; }
-.ov-row > small { flex: 0 0 58px; padding-top: 5px; color: var(--muted); }
-.ov-row > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px; }
-.item { position: relative; display: flex; align-items: center; gap: 1px; background: var(--panel2); border-radius: 5px; padding: 2px; }
-.item > img { width: 24px; height: 24px; border-radius: 4px; }
-.item span { display: grid; gap: 1px; }
-.item span img { width: 11px; height: 11px; border-radius: 2px; }
-.trait { display: flex; align-items: center; gap: 3px; background: var(--panel2); border-radius: 5px; padding: 2px 6px 2px 3px; font-size: 12px; }
-.trait img { width: 16px; height: 16px; }
-.aug { width: 26px; height: 26px; border-radius: 5px; background: var(--panel2); overflow: hidden; }
-.aug img { width: 100%; height: 100%; object-fit: contain; }
-.ov-unlocks { padding: 5px 8px 8px; font-size: 12px; color: var(--muted); }
-.ov-unlocks b { color: var(--text); }
+/* Ventana de los ítems: hasta tres campeones, cada uno con lo suyo. Se arrastra desde el fondo. */
+.ov.items { width: max-content; min-width: 150px; -webkit-app-region: drag; }
+.ov.items .ov-head { display: none; }
+.ov.locked, .ov.items.locked { -webkit-app-region: no-drag; }
+.ov-keys { display: flex; gap: 18px; padding: 10px 16px 12px; }
+.key { width: 110px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.key .tick { -webkit-app-region: no-drag; }
+.key-ch { position: relative; width: 100%; display: flex; align-items: center; gap: 7px; }
+.key-ch .foto { flex: none; width: 40px; height: 40px; padding: 2px; border-radius: 7px; overflow: hidden; }
+.key-ch .foto img { width: 100%; height: 100%; border-radius: 5px; object-fit: cover; background: #151922; }
+.key-ch b { min-width: 0; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.item { position: relative; width: 100%; display: flex; align-items: center; gap: 4px; background: var(--panel2); border-radius: 6px; padding: 3px; }
+.item > img { width: 32px; height: 32px; border-radius: 5px; margin-right: auto; }
+.item > span { display: flex; gap: 3px; }
+.item > span img { width: 26px; height: 26px; border-radius: 4px; }
 
 /* Marcado a mano de lo que ya se consiguió */
 .tick { cursor: pointer; }
 .tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.tick.got > .hexi, .tick.got > .its, .tick.got > .stars, .tick.got > img, .tick.got > span { opacity: .3; }
+.tick.got > .hexi, .tick.got > .its, .tick.got > .stars, .tick.got > img, .tick.got > span, .tick.got > b { opacity: .3; }
 .tick.got::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: #4ade80; text-shadow: 0 0 4px #000; pointer-events: none; }
 .item.got::after { font-size: 17px; }
-.ov-got { display: flex; align-items: center; gap: 8px; padding: 6px 8px 2px; font-size: 12px; }
+.ov-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 0; }
+.ov-bar .ov-tabs { padding: 0; }
+.ov-bar .ov-tabs button { padding: 4px 12px; }
+.ov-got { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 .ov-got span { font-weight: 600; }
-.ov-got small { flex: 1; color: var(--muted); }
 .ov-reset { padding: 3px 9px; border-radius: 6px; background: var(--line); font-size: 12px; }
 .ov-reset:disabled { opacity: .4; cursor: default; }

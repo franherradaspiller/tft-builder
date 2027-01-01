@@ -1,7 +1,7 @@
 {
   "name": "tft-builder-overlay",
   "productName": "TFT Builder",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "TFT Builder con overlay para tener la comp encima del juego",
   "author": "TFT Builder",
   "private": true,
