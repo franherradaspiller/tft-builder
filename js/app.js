@@ -105,7 +105,7 @@
     try { localStorage.setItem(MINE_STORE, JSON.stringify(mine)); } catch { /* sin almacenamiento: sigue en memoria */ }
     return mine;
   }
-  let activeId = null;
+  let activeId = null, overlayId = null; // overlayId: la última comp que se le avisó al overlay
   let board = [];                // [{id,row,col,star,items}]
   let costTab = D.champions.reduce((m, c) => Math.min(m, c.cost), Infinity); // solapa de coste elegida
   let unlockFilter = 'todos'; // 'todos' | 'normales' | 'desbloq'
@@ -1083,8 +1083,8 @@
   }
 
   function renderAll() {
-    // el overlay de la app de escritorio (overlay.html) muestra la última comp elegida acá
-    if (activeId) try { localStorage.setItem('tft-overlay-comp', activeId); } catch { /* sin almacenamiento */ }
+    // el overlay de la app de escritorio (overlay.html) muestra la comp elegida acá; si se deselecciona, queda sin comp
+    if (activeId !== overlayId) { overlayId = activeId; try { localStorage.setItem('tft-overlay-comp', activeId || ''); } catch { /* sin almacenamiento */ } }
     renderTabs(); renderHeader(); renderTierlist(); renderTraits(); renderBoard(); renderFill(); renderPool(); renderComponents(); renderAugments();
   }
 

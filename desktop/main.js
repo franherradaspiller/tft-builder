@@ -10,15 +10,15 @@ const SITIO = path.join(__dirname, 'sitio');
 const COMPS_URL = 'https://franherradaspiller.github.io/tft-builder/data/comps19.js'; // se renueva todos los días
 const KEY_SHOW = 'CommandOrControl+Shift+O', KEY_LOCK = 'CommandOrControl+Shift+L';
 let builder = null, tray = null, locked = false, quitting = false;
-let shown = false; // si el jugador quiere ver el overlay; la ventana de los ítems además se esconde si no tiene nada
+let shown = false; // el overlay aparece al abrirse TFT (o a mano, con el botón o el atajo) y se va al cerrarse; la ventana de los ítems además se esconde si no tiene nada
 const parts = []; // ventanas del overlay: { name, win, empty }
-let stopWatch = null, up = null;
+let up = null;
 const HIDDEN = process.argv.includes('--hidden'); // así la abre Windows al iniciar, si se eligió que se abra con TFT
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'tft', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('io.github.franherradaspiller.tftbuilder'); // para que Windows muestre los avisos
-app.on('second-instance', (e, argv) => { if (!argv.includes('--hidden')) { showBuilder(); setVisible(true); } });
+app.on('second-instance', (e, argv) => { if (!argv.includes('--hidden')) showBuilder(); });
 
 const inData = f => path.join(app.getPath('userData'), f);
 const readJson = f => { try { return JSON.parse(fs.readFileSync(inData(f), 'utf8')); } catch { return {}; } };
@@ -94,7 +94,7 @@ function createPart(name, width, height, right) {
 function createOverlay() {
   createPart('items', 400, 180, false);
   createPart('tablero', 437, 300, true);
-  setVisible(!HIDDEN);
+  tft.watch(setVisible);
 }
 // La ventana cuelga del borde más cercano a la orilla de la pantalla: abajo crece hacia arriba
 function setAnchor(part) {
@@ -129,11 +129,9 @@ function resizePart(part, w, h) {
   }
   showPart(part);
 }
-// Abrirse con TFT: la app arranca con Windows sin mostrar nada y aparece cuando se abre el juego
+// Abrirse con TFT: la app arranca con Windows sin mostrar nada; el overlay aparece cuando se abre el juego
 function openWithTft(on) {
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: on, args: ['--hidden'] });
-  if (stopWatch) { stopWatch(); stopWatch = null; }
-  if (on) stopWatch = tft.watch(open => setVisible(open));
 }
 function setOpenWithTft(on) { saveSetting({ abrirConTft: on }); openWithTft(on); menu(); }
 

@@ -35,6 +35,8 @@
 
   const mine = () => { try { const m = JSON.parse(localStorage.getItem('tftb.set19.mine.v1')); return Array.isArray(m) ? m : []; } catch { return []; } };
   const unitsOf = (c, s) => ((c && (s === 'early' ? c.early : c.units)) || []).filter(u => champs[u.id]);
+  // La app arranca sin comp: la de la vez pasada no se recuerda
+  if (app) { set('tft-overlay-comp', ''); set('tft-overlay-tengo', '[]'); }
   let compId = get('tft-overlay-comp', '');
   let stage = get('tft-overlay-etapa', 'late'), site = get('tft-overlay-pagina', 'all'), listOpen = false;
   if (!ITEMS) set('tft-overlay-mini', '');
@@ -186,7 +188,6 @@
       empty = !(c && renderKeys(c, units)) || mini;
       return fit();
     }
-    if (!c) listOpen = true;
     $('ovName').replaceChildren(...(c ? [el('span', 'tier', c.tier || '–'), el('span', '', c.name)] : [el('span', '', 'Choose a comp')]), el('i', '', '▾'));
     $('ovName').setAttribute('aria-expanded', String(listOpen));
     $('ovList').hidden = mini || !listOpen;
@@ -259,7 +260,7 @@
   }
   function resize(d) { const old = zoom; zoom = Math.min(1.6, Math.max(.7, Math.round((zoom + d) * 10) / 10)); if (zoom === old) return; set('tft-overlay-zoom', zoom); resized(old); }
 
-  $('ovName').onclick = () => { if (mini) toggleMini(false); else if (listOpen && find(compId)) closeList(); else if (!listOpen) openList(); };
+  $('ovName').onclick = () => { if (mini) toggleMini(false); else if (listOpen) closeList(); else openList(); };
   $('ovMini').onclick = () => toggleMini(!mini);
   $('ovSmaller').onclick = () => resize(-.1);
   $('ovBigger').onclick = () => resize(.1);
@@ -301,8 +302,9 @@
   addEventListener('storage', async e => {
     const k = e.key || '';
     if (k === 'tft-overlay-comp') {
-      if (!e.newValue || e.newValue === compId) return;
-      got.clear(); saveGot(); compId = e.newValue; setStage('late');
+      const id = e.newValue || '';
+      if (id === compId) return;
+      got.clear(); saveGot(); compId = id; setStage('late');
       if (listOpen) return closeList(popIn);
       render(); popIn();
     } else if (k === 'tft-overlay-tengo') {

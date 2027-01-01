@@ -31,9 +31,15 @@ Write-Host "OK  instalada en $exe"
 Get-Process 'TFT Builder' -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 2
 Start-Process $exe
-Espero 'builder overlay+encima' 'abre el builder y el overlay encima de todo'
+Start-Sleep 8
+Espero 'builder' 'abre el builder, sin el overlay'
+Copy-Item "$env:WINDIR\System32\PING.EXE" "$env:TEMP\TFTClient.exe"
+$tft = Start-Process "$env:TEMP\TFTClient.exe" '-n 300 127.0.0.1' -PassThru -WindowStyle Hidden
+Espero 'builder overlay+encima' 'al abrirse TFT aparece el overlay encima de todo'
 [void](Ver $true)
 Espero 'overlay+encima' 'al cerrar la ventana sigue en segundo plano'
+$tft | Stop-Process -Force
+Espero 'nada visible' 'al cerrarse TFT el overlay se va'
 Get-Process 'TFT Builder' | Stop-Process -Force
 Start-Sleep 2
 $datos = "$env:APPDATA\TFT Builder"
@@ -46,7 +52,6 @@ Espero 'nada visible' 'con "Open only with TFT" arranca oculta'
 $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (!($run.PSObject.Properties.Value -match 'TFT Builder.exe.*--hidden')) { throw 'FALLA no quedó para arrancar con Windows' }
 Write-Host 'OK  queda para arrancar con Windows'
-Copy-Item "$env:WINDIR\System32\PING.EXE" "$env:TEMP\TFTClient.exe"
 $tft = Start-Process "$env:TEMP\TFTClient.exe" '-n 300 127.0.0.1' -PassThru -WindowStyle Hidden
 Espero 'overlay+encima' 'al abrirse TFT aparece el overlay'
 $tft | Stop-Process -Force
