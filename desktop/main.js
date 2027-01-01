@@ -151,8 +151,8 @@ function typing(part, on) {
     win.setFocusable(true); win.setSkipTaskbar(true); win.setAlwaysOnTop(true, 'screen-saver');
     win.focus(); win.webContents.focus();
   } else {
-    if (win.isFocused()) { win.setAlwaysOnTop(false); win.blur(); }
-    win.setFocusable(false); win.setAlwaysOnTop(true, 'screen-saver');
+    // setFocusable(false) ya le pasa el teclado a la ventana que sigue: sumarle blur() lo pasaría dos veces
+    win.setAlwaysOnTop(false); win.setFocusable(false); win.setAlwaysOnTop(true, 'screen-saver');
   }
 }
 function resizePart(part, w, h) {

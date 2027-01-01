@@ -27,6 +27,12 @@ const ok = (c, t) => { if (!c) throw new Error('FALLA ' + t); console.log('OK  '
   ps('teclas', '{ESC}'); await S(1200);
   ok(await tab("document.getElementById('ovMenu').hidden"), 'Esc vuelve al tablero');
   const now = ps('activa'); ok(now === game, `el teclado vuelve al juego (${now})`);
+  // y si en vez de Esc se toca el juego con el buscador abierto
+  await prog("document.getElementById('pFind').click()"); await S(900);
+  ps('clic', x, y); await S(800); ps('teclas', 'x'); await S(400);
+  ok(await tab("document.getElementById('mFind').value") === 'x', 'se puede volver a escribir');
+  ps('clic', 300, 300); await S(1000);
+  const last = ps('activa'); ok(last === game, `al tocar el juego el teclado queda en el juego (${last})`);
   ok(JSON.parse(await prog('JSON.stringify([screenY, innerWidth > 100])'))[1], 'la barra de progreso está');
   process.exit(0);
 })().catch(e => { console.error(e.message); process.exit(1); });
