@@ -195,7 +195,8 @@
       var txt = { available: 'Update to ' + st.version, downloading: 'Updating… ' + st.percent + '%', ready: 'Restart to update' }[st.status];
       bu.hidden = !txt; bu.textContent = txt || ''; bu.disabled = st.status === 'downloading';
     });
-    window.prompt = window.tftApp.prompt; } // la app no trae prompt(): lo pone ella
+    window.prompt = window.tftApp.prompt; // la app no trae prompt(): lo pone ella
+    var cu = document.createElement('script'); cu.src = 'js/actualizar.js'; document.body.appendChild(cu); } // cartel de versión nueva
 </script>
 <script>
   // Service worker: deja usar la página sin conexión y la hace instalable.

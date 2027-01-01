@@ -136,7 +136,10 @@ function setMatch(on) {
   if (gone) { refresh(); if (builder) builder.webContents.send('match', false); setTimeout(() => { if (!playing) sendMatch(); }, 450); }
   else { sendMatch(); refresh(); }
 }
-function onTft(open) { tftOpen = open; if (!open && playing) setMatch(false); else refresh(); }
+function onTft(open) {
+  // al terminar de jugar es buen momento para actualizar: se recuerda una sola vez
+  if (!open && tftOpen && !reminded && up && up.state.status === 'available') { reminded = true; notifyUpdate(); }
+  tftOpen = open; if (!open && playing) setMatch(false); else refresh(); }
 const mouse = () => parts.forEach(({ win }) => win.setIgnoreMouseEvents(locked && playing)); // el botón de iniciar siempre se puede tocar
 function setLocked(on) {
   locked = on;
@@ -177,10 +180,11 @@ function openWithTft(on) {
 }
 function setOpenWithTft(on) { saveSetting({ abrirConTft: on }); openWithTft(on); menu(); }
 
-function sendUpdate() { if (builder && up) builder.webContents.send('update', up.state); }
-let announced = null, asked = false;
+function sendUpdate() { if (builder && up) builder.webContents.send('update', { ...up.state, current: app.getVersion() }); }
+let announced = null, asked = false, reminded = false;
+const notifyUpdate = () => notify(`Version ${up.state.version} is available. Click to update.`, () => { showBuilder(); updateClick(); });
 function onUpdate(st) {
-  if (st.status === 'available' && announced !== st.version) { announced = st.version; notify(`Version ${st.version} is available. Click to update.`, () => { showBuilder(); updateClick(); }); }
+  if (st.status === 'available' && announced !== st.version) { announced = st.version; notifyUpdate(); }
   if (asked && st.status === 'none') notify(`You have the latest version (${app.getVersion()}).`);
   if (asked && st.status === 'error') notify('Could not update. Check your connection and try again later.');
   if (['none', 'error', 'available'].includes(st.status)) asked = false;
