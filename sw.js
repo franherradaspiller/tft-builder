@@ -2,7 +2,7 @@
 // Siempre pide primero la versión nueva a internet (así cada deploy se ve al toque) y usa
 // la copia guardada solo si no hay conexión. Las fotos (de otros sitios) no se guardan acá.
 const CACHE = 'tft-builder-v1';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'data/set19.js', 'data/augments19.js',
+const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/anims.js', 'data/set19.js', 'data/augments19.js',
   'data/unlocks19.js', 'data/comps19.js', 'data/planner19.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/logo.svg'];
 
 self.addEventListener('install', e => {
