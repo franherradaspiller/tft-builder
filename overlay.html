@@ -32,6 +32,24 @@
     <div class="ov-board" id="ovBoard"></div>
   </div>
   <div class="ov-keys" id="ovKeys" hidden></div>
+  <section class="ov-menu" id="ovMenu" hidden>
+    <header class="ov-head">
+      <div class="ov-tabs" id="mTabs"></div><div class="ov-grip" aria-hidden="true"></div>
+      <button class="ov-btn" id="mClose" title="Back to the board (Esc)" aria-label="Back to the board">×</button>
+    </header>
+    <div class="m-row"><b id="mSay"></b><input id="mFind" type="text" spellcheck="false" autocomplete="off"><div class="ov-tabs" id="mRarity"></div></div>
+    <div class="m-main" id="mMain"></div>
+    <p class="m-foot" id="mFoot"></p>
+  </section>
+  <nav class="ov-prog" id="ovProg" aria-label="Match progress" hidden>
+    <time id="pTime" title="Match time">0:00</time>
+    <button class="ov-btn" id="pBack" title="Previous round" aria-label="Previous round">‹</button>
+    <div class="p-rounds" id="pRounds"></div>
+    <button class="ov-btn" id="pNext" title="Next round" aria-label="Next round">›</button>
+    <button class="p-say" id="pSay"></button>
+    <button class="ov-btn" id="pFind" title="Find an augment" aria-label="Find an augment"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
+    <button class="p-duo" id="pDuo" title="Double Up: also stop when it is time to send something to your partner">Duo</button>
+  </nav>
 </div>
 <script src="data/set19.js"></script>
 <script src="data/augments19.js"></script>

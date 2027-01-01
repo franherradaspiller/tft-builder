@@ -1,0 +1,11 @@
+/* Solo en la app de escritorio: todo en blanco, negro y grises. El blanco puro queda para lo elegido y lo que indica qué hacer. */
+:root { filter: grayscale(1); }
+:root:not([data-theme="light"]) {
+  --bg: #0b0b0b; --panel: #141414; --panel2: #1e1e1e; --line: #343434; --text: #c6c6c6; --muted: #8e8e8e; --accent: #fff;
+  --c1: #4c4c4c; --c2: #6b6b6b; --c3: #8a8a8a; --c4: #ababab; --c5: #cfcfcf; --c7: #dedede;
+  --tS: #c9c9c9; --tA: #a8a8a8; --tB: #8a8a8a; --tC: #6f6f6f; --tX: #585858;
+  --bronze: #6a6a6a; --silver: #929292; --gold: #b5b5b5; --prism: linear-gradient(135deg, #8a8a8a, #d6d6d6, #a5a5a5);
+  --topbar: #101010; --cell-frame: #2b2b2b; --cell-inner: #1c1c1c; --ticon: #333; --tip: #0a0a0a; --hover: rgba(255,255,255,.05); --drop: rgba(255,255,255,.06); --thumb-hover: #4a4a4a;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { --accent: #111; }

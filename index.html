@@ -24,6 +24,8 @@
     var t = null;
     try { t = localStorage.getItem('tft-tema'); } catch (e) { /* nada */ }
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    // La app de escritorio va en blanco, negro y grises
+    if (window.tftApp) document.write('<link rel="stylesheet" href="css/gris.css">');
     // Bandejas cerradas (composiciones / aumentos): también antes de dibujar.
     var c = null;
     try { c = localStorage.getItem('tft-bandejas-cerradas'); } catch (e) { /* nada */ }
