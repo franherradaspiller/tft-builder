@@ -33,6 +33,7 @@ const ok = (c, t) => { if (!c) throw new Error('FALLA ' + t); console.log('OK  '
   ok(await tab("document.getElementById('mFind').value") === 'x', 'se puede volver a escribir');
   ps('clic', 300, 300); await S(1000);
   const last = ps('activa'); ok(last === game, `al tocar el juego el teclado queda en el juego (${last})`);
+  await tab("document.getElementById('mClose').click()"); await S(900); // con el menú abierto los ítems están escondidos
   ok(JSON.parse(await prog('JSON.stringify([screenY, innerWidth > 100])'))[1], 'la barra de progreso está');
   process.exit(0);
 })().catch(e => { console.error(e.message); process.exit(1); });
