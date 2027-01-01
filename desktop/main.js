@@ -75,18 +75,19 @@ function createPart(name, width, height, right) {
   // solo se usa la posición guardada si sigue cayendo en alguna pantalla
   if (['x', 'y', 'width', 'height'].every(k => Number.isInteger(pos[k])) && screen.getAllDisplays().some(({ workArea: a }) => pos.x >= a.x - 50 && pos.x < a.x + a.width - 60 && pos.y >= a.y && pos.y < a.y + a.height - 30)) b = pos;
   const win = new BrowserWindow({
-    ...b, show: false, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false,
+    ...b, show: false, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, maximizable: false, minimizable: false,
     fullscreenable: false, skipTaskbar: true, hasShadow: false,
     focusable: false,   // tocarlo no le saca el foco al juego
     webPreferences: { ...web, backgroundThrottling: false },
   });
-  const part = { name, win, empty: true }; // vacía hasta que la página avisa su tamaño
+  const part = { name, win, empty: true, on: false }; // vacía hasta que la página avisa su tamaño
+  setAnchor(part);
   parts.push(part);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.loadURL(`tft://app/overlay.html?p=${name}`);
   win.webContents.on('did-finish-load', () => win.webContents.send('locked', locked));
   let t;
-  win.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (!win.isDestroyed()) fs.writeFileSync(inData(file), JSON.stringify(win.getBounds())); }, 400); });
+  win.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (win.isDestroyed()) return; fs.writeFileSync(inData(file), JSON.stringify(win.getBounds())); setAnchor(part); }, 400); });
   win.on('close', e => { if (!quitting) { e.preventDefault(); setVisible(false); } });
   win.on('closed', () => { parts.splice(parts.indexOf(part), 1); });
 }
@@ -95,10 +96,21 @@ function createOverlay() {
   createPart('tablero', 437, 300, true);
   setVisible(!HIDDEN);
 }
-function showPart({ win, empty }) {
-  if (!shown || empty) return win.hide();
-  if (win.isVisible()) return;
-  win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop();
+// La ventana cuelga del borde más cercano a la orilla de la pantalla: abajo crece hacia arriba
+function setAnchor(part) {
+  const o = part.win.getBounds(), { bounds: d } = screen.getDisplayMatching(o);
+  part.right = o.x + o.width / 2 > d.x + d.width / 2; part.bottom = o.y + o.height / 2 > d.y + d.height / 2;
+  part.win.webContents.send('anchor', part.right, part.bottom);
+}
+// La página hace la animación de aparecer y de irse; la ventana se esconde cuando termina
+function showPart(part) {
+  const { win, empty } = part, on = shown && !empty;
+  if (on === part.on) return;
+  part.on = on; clearTimeout(part.timer);
+  if (empty) return win.hide();
+  if (on) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); win.webContents.send('anchor', part.right, part.bottom); }
+  else part.timer = setTimeout(() => { if (!win.isDestroyed()) win.hide(); }, 430);
+  win.webContents.send('visible', on);
 }
 function setVisible(on) { shown = on; parts.forEach(showPart); menu(); }
 function setLocked(on) {
@@ -106,14 +118,13 @@ function setLocked(on) {
   parts.forEach(({ win }) => { win.setIgnoreMouseEvents(on); win.webContents.send('locked', on); });
   menu();
 }
-// Cambia el tamaño dejando quieto el borde más cercano a la orilla de la pantalla (abajo crece hacia arriba)
 function resizePart(part, w, h) {
   part.empty = !w || !h;
   if (!part.empty) {
     const o = part.win.getBounds(), { bounds: d } = screen.getDisplayMatching(o);
     const width = Math.min(760, Math.max(150, Math.round(w))), height = Math.min(1400, Math.max(34, Math.round(h)));
-    const x = o.x + o.width / 2 > d.x + d.width / 2 ? o.x + o.width - width : o.x;
-    const y = o.y + o.height / 2 > d.y + d.height / 2 ? Math.max(d.y, o.y + o.height - height) : o.y;
+    const x = part.right ? o.x + o.width - width : o.x;
+    const y = part.bottom ? Math.max(d.y, o.y + o.height - height) : o.y;
     if (x !== o.x || y !== o.y || width !== o.width || height !== o.height) part.win.setBounds({ x, y, width, height });
   }
   showPart(part);
