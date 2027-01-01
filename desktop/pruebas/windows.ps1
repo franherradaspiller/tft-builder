@@ -57,3 +57,16 @@ Espero 'overlay+encima' 'al abrirse TFT aparece el overlay'
 $tft | Stop-Process -Force
 Espero 'nada visible' 'al cerrarse TFT se esconde'
 Get-Process 'TFT Builder' | Stop-Process -Force
+Start-Sleep 2
+# Buscador: una ventana cualquiera hace de juego
+Set-Content "$datos\ajustes.json" '{}'
+Set-Content "$env:TEMP\juego.ps1" 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = "JuegoDePrueba"; $f.WindowState = "Maximized"; [void]$f.ShowDialog()'
+$juego = Start-Process pwsh "-NoProfile -WindowStyle Hidden -File $env:TEMP\juego.ps1" -PassThru
+$tft = Start-Process "$env:TEMP\TFTClient.exe" '-n 300 127.0.0.1' -PassThru -WindowStyle Hidden
+Start-Process $exe '--hidden --remote-debugging-port=9333'
+Espero 'overlay+encima' 'overlay listo para probar el buscador'
+node "$PSScriptRoot\buscador.js"
+if ($LASTEXITCODE) { throw 'FALLA el buscador' }
+Espero 'overlay+encima overlay+encima overlay+encima' 'con la partida iniciada se ven las tres ventanas'
+$tft, $juego | Stop-Process -Force
+Get-Process 'TFT Builder' | Stop-Process -Force

@@ -474,7 +474,7 @@
     app.onAnchor((right, bottom) => { document.body.classList.toggle('a-right', right); document.body.classList.toggle('a-bottom', bottom); });
     // Aparecer y esconderse: toma impulso y se hunde. La ventana se esconde de verdad cuando termina.
     $('ov').style.visibility = 'hidden';
-    const sunk = { transform: 'translateY(140px) scale(.85)', opacity: 0 };
+    const sunk = { transform: PROG ? 'translateY(-36px)' : 'translateY(140px) scale(.85)', opacity: 0 }; // el progreso se va para arriba
     let last = false;
     app.onVisible(async on => {
       last = on;

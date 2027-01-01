@@ -57,5 +57,5 @@ jobs:
         run: |
           v=$(sed -n 's/^version: //p' latest.yml)
           if gh release view "v$v" >/dev/null 2>&1; then echo "::error::La versión $v ya está publicada: hay que subir el número en desktop/package.json"; exit 1; fi
-          printf '%s\n\n%s\n' "Bajá TFT-Builder-Setup.exe y abrilo." "TFT Builder isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc." > notas.md
+          printf '%s\n\n%s\n' "Download TFT-Builder-Setup.exe and open it." "TFT Builder isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc." > notas.md
           gh release create "v$v" TFT-Builder-Setup.exe TFT-Builder-Setup.exe.blockmap latest.yml --target app-escritorio --title "TFT Builder $v" --notes-file notas.md

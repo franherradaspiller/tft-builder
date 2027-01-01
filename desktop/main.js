@@ -1,5 +1,5 @@
 // App de escritorio de TFT Builder: el builder completo en una ventana y un overlay siempre visible.
-// El overlay son dos ventanas comunes (ítems abajo a la izquierda, tablero abajo a la derecha) encima del juego: no toca el juego, no lee su memoria ni la partida.
+// El overlay son tres ventanas comunes (ítems abajo a la izquierda, tablero y menús abajo a la derecha, progreso arriba al medio) encima del juego: no toca el juego, no lee su memoria ni la partida.
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, protocol, net, screen, shell, nativeImage, Notification } = require('electron');
 const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
@@ -72,22 +72,24 @@ function showBuilder() {
 }
 
 // Rincón de fábrica: bien abajo, donde TFT tiene solo fondo. Sin partida iniciada, arriba de la barra de tareas.
-function corner(right, width, height) {
+function corner(place, width, height) {
   const { bounds: d, workArea: w } = screen.getPrimaryDisplay(), floor = playing ? d : w;
-  return { x: right ? d.x + d.width - width - 3 : d.x + 3, y: floor.y + floor.height - height - 3, width, height };
+  // el progreso va justo debajo de la barra de rondas de TFT, que termina a 55 px en una pantalla de 1920x1080
+  if (place === 'top') return { x: d.x + Math.round((d.width - width) / 2), y: d.y + Math.round(59 * Math.min(d.width / 1920, d.height / 1080)), width, height };
+  return { x: place === 'right' ? d.x + d.width - width - 3 : d.x + 3, y: floor.y + floor.height - height - 3, width, height };
 }
-function createPart(name, width, height, right) {
+function createPart(name, width, height, place) {
   const file = `lugar-${name}.json`, pos = readJson(file);
   // solo se usa el lugar guardado (el que eligió el jugador arrastrando) si sigue cayendo en alguna pantalla
   const moved = ['x', 'y', 'width', 'height'].every(k => Number.isInteger(pos[k])) && screen.getAllDisplays().some(({ bounds: a }) => pos.x >= a.x - 50 && pos.x < a.x + a.width - 60 && pos.y >= a.y && pos.y < a.y + a.height - 30);
-  const b = moved ? pos : corner(right, width, height);
+  const b = moved ? pos : corner(place, width, height);
   const win = new BrowserWindow({
     ...b, show: false, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, maximizable: false, minimizable: false,
     fullscreenable: false, skipTaskbar: true, hasShadow: false,
     focusable: false,   // tocarlo no le saca el foco al juego
     webPreferences: { ...web, backgroundThrottling: false },
   });
-  const part = { name, win, empty: true, on: false, moved, corner: right, want: b }; // vacía hasta que la página avisa su tamaño
+  const part = { name, win, empty: true, on: false, moved, corner: place, want: b }; // vacía hasta que la página avisa su tamaño
   setAnchor(part);
   parts.push(part);
   win.setAlwaysOnTop(true, 'screen-saver');
@@ -104,8 +106,9 @@ function createPart(name, width, height, right) {
   win.on('closed', () => { parts.splice(parts.indexOf(part), 1); });
 }
 function createOverlay() {
-  createPart('items', 254, 170, false);
-  createPart('tablero', 407, 250, true);
+  createPart('items', 254, 170, 'left');
+  createPart('tablero', 407, 250, 'right');
+  createPart('progreso', 511, 35, 'top');
   tft.watch(onTft);
 }
 // La ventana cuelga del borde más cercano a la orilla de la pantalla: abajo crece hacia arriba
@@ -140,11 +143,23 @@ function setLocked(on) {
   mouse(); parts.forEach(({ win }) => win.webContents.send('locked', on));
   menu();
 }
+// Para escribir en el buscador la ventana tiene que tomar el teclado. Al terminar se lo devuelve al juego:
+// deja de estar encima de todo un instante, para que la ventana que sigue sea la que estaba usando el jugador.
+function typing(part, on) {
+  const { win } = part;
+  if (on) {
+    win.setFocusable(true); win.setSkipTaskbar(true); win.setAlwaysOnTop(true, 'screen-saver');
+    win.focus(); win.webContents.focus();
+  } else {
+    if (win.isFocused()) { win.setAlwaysOnTop(false); win.blur(); }
+    win.setFocusable(false); win.setAlwaysOnTop(true, 'screen-saver');
+  }
+}
 function resizePart(part, w, h) {
   part.empty = !w || !h;
   if (!part.empty) {
     const o = part.win.getBounds(), { bounds: d } = screen.getDisplayMatching(o);
-    const width = Math.min(760, Math.max(60, Math.round(w))), height = Math.min(1400, Math.max(34, Math.round(h)));
+    const width = Math.min(1600, Math.max(60, Math.round(w))), height = Math.min(1400, Math.max(34, Math.round(h)));
     if (!part.moved) {
       part.want = corner(part.corner, width, height);
       if (['x', 'y', 'width', 'height'].some(k => o[k] !== part.want[k])) part.win.setBounds(part.want);
@@ -219,6 +234,10 @@ ipcMain.on('overlay', (e, what) => {
   else if (what === 'lock') setLocked(!locked);
   else if (what === 'menu' && builder) buildMenu().popup({ window: builder });
   else if (what === 'update') updateClick();
+});
+ipcMain.on('overlay-typing', (e, on) => {
+  const part = parts.find(p => p.win.webContents === e.sender);
+  if (part && part.typing !== !!on) typing(part, part.typing = !!on);
 });
 ipcMain.on('overlay-size', (e, w, h) => {
   const part = parts.find(p => p.win.webContents === e.sender);
