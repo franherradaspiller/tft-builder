@@ -1,11 +1,22 @@
-/* Solo en la app de escritorio: todo en blanco, negro y grises. El blanco puro queda para lo elegido y lo que indica qué hacer. */
-:root { filter: grayscale(1); }
+/* Solo en la app de escritorio: todo en blanco, negro y grises, menos las fotos, los ítems, los aumentos y los colores
+   de costo y estrellas de los campeones (pedido de Juan).
+   El blanco puro queda para lo elegido y lo que indica qué hacer. */
 :root:not([data-theme="light"]) {
-  --bg: #0b0b0b; --panel: #141414; --panel2: #1e1e1e; --line: #343434; --text: #c6c6c6; --muted: #8e8e8e; --accent: #fff;
-  --c1: #4c4c4c; --c2: #6b6b6b; --c3: #8a8a8a; --c4: #ababab; --c5: #cfcfcf; --c7: #dedede;
-  --tS: #c9c9c9; --tA: #a8a8a8; --tB: #8a8a8a; --tC: #6f6f6f; --tX: #585858;
-  --bronze: #6a6a6a; --silver: #929292; --gold: #b5b5b5; --prism: linear-gradient(135deg, #8a8a8a, #d6d6d6, #a5a5a5);
+  --bg: #0b0b0b; --panel: #141414; --panel2: #1e1e1e; --line: #343434; --text: #f4f4f4; --muted: #ababab; --accent: #fff;
+  --tS: #fff; --tA: #d2d2d2; --tB: #ababab; --tC: #868686; --tX: #666;
   --topbar: #101010; --cell-frame: #2b2b2b; --cell-inner: #1c1c1c; --ticon: #333; --tip: #0a0a0a; --hover: rgba(255,255,255,.05); --drop: rgba(255,255,255,.06); --thumb-hover: #4a4a4a;
   color-scheme: dark;
 }
 :root[data-theme="light"] { --accent: #111; }
+.brand .logo, .ticon, .trait-circ, .emb-slot img, .emb-opt img { filter: grayscale(1); }
+.btn.update { color: #0c0c0c; }
+.trend.up { background: #e0e0e0; } .trend.down { background: #4a4a4a; } .trend.xt { background: #9a9a9a; }
+.comp-chip .del { background: #4a4a4a; color: #fff; }
+.mine-grid .comp-chip .del:hover, .mine-grid .comp-chip .del:focus-visible { color: var(--accent); background: var(--hover); }
+.btn.danger { color: var(--text); border-color: var(--muted); } .btn.danger:hover { background: var(--accent); color: var(--bg); }
+.tab[data-stage="early"] .dot { background: #8a8a8a; }
+/* carry y tanque: blanco y gris en vez de rojo y celeste */
+.cell.key-carry { --key: var(--accent); } .cell.key-tank { --key: #8a8a8a; }
+.key-legend .carry::before { background: var(--accent); } .key-legend .tank::before { background: #8a8a8a; }
+.key-tip.carry { color: var(--accent); } .key-tip.tank { color: #a0a0a0; }
+.emb-fit .ok { color: var(--accent); }
