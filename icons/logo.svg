@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <style>svg{color:#fff}@media (prefers-color-scheme:light){svg{color:#111}}</style>
-  <mask id="lgT"><path fill="#fff" d="M0 0H100V100H0Z"/><path stroke="#000" stroke-width="5" stroke-linejoin="round" d="M31 28.5H62Q72.5 28.5 76.5 38.5Q69 36 61 39.5H54.5V74.5H45.5V39.5H31Z"/></mask><path mask="url(#lgT)" fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round" d="M86.4 71.0L50.0 92.0L13.6 71.0L13.6 29.0L50.0 8.0L86.4 29.0Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><linearGradient id="lgV" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8b3df0"/><stop offset="1" stop-color="#3b0a75"/></linearGradient><rect width="100" height="100" rx="24" fill="url(#lgV)"/><path transform="translate(50 50) scale(0.95) translate(-52.5 -51.5)" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round" d="M31 28.5H62Q72.5 28.5 76.5 38.5Q69 36 61 39.5H54.5V74.5H45.5V39.5H31Z"/></svg>
