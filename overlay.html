@@ -12,9 +12,14 @@
   <header class="ov-head" id="ovHead">
     <button class="ov-name" id="ovName" title="Choose a comp" aria-expanded="false"></button>
     <div class="ov-grip" title="Drag to move" aria-hidden="true"></div>
+    <div class="ov-now" id="ovNow"><div class="ov-tabs" id="ovStages"></div><span id="ovGot" title="Click what you already have"></span></div>
+    <div class="ov-tools" id="ovTools" hidden>
+    <button class="ov-btn" id="ovReset" title="Clear all the marks" aria-label="Clear all the marks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4M7 3v4h4"/></svg></button>
     <button class="ov-btn" id="ovSmaller" title="Smaller" aria-label="Smaller">A−</button>
     <button class="ov-btn" id="ovBigger" title="Bigger" aria-label="Bigger">A+</button>
     <button class="ov-btn" id="ovOpacity" title="Transparency" aria-label="Transparency">◐</button>
+    </div>
+    <button class="ov-btn" id="ovMore" title="More: size, transparency, clear marks" aria-label="More options" aria-expanded="false">⋯</button>
     <button class="ov-btn" id="ovMini" title="Minimize to one line" aria-label="Minimize to one line">–</button>
     <button class="ov-btn" id="ovLock" title="Let clicks go through to the game (Ctrl+Shift+L to undo)" aria-label="Lock: clicks go through to the game"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
     <button class="ov-btn" id="ovClose" title="End match (Ctrl+Shift+O only hides it)" aria-label="End match">×</button>
@@ -24,7 +29,6 @@
     <div class="ov-comps" id="ovComps"></div>
   </div>
   <div class="ov-body" id="ovBody">
-    <div class="ov-bar"><div class="ov-tabs" id="ovStages"></div><div class="ov-got" id="ovGot"></div></div>
     <div class="ov-board" id="ovBoard"></div>
   </div>
   <div class="ov-keys" id="ovKeys" hidden></div>

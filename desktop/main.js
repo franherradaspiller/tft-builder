@@ -71,32 +71,41 @@ function showBuilder() {
   });
 }
 
+// Rincón de fábrica: bien abajo, donde TFT tiene solo fondo. Sin partida iniciada, arriba de la barra de tareas.
+function corner(right, width, height) {
+  const { bounds: d, workArea: w } = screen.getPrimaryDisplay(), floor = playing ? d : w;
+  return { x: right ? d.x + d.width - width - 3 : d.x + 3, y: floor.y + floor.height - height - 3, width, height };
+}
 function createPart(name, width, height, right) {
-  const file = `overlay-${name}.json`, pos = readJson(file);
-  const area = screen.getPrimaryDisplay().workArea;
-  let b = { x: right ? area.x + area.width - width - 16 : area.x + 16, y: area.y + area.height - height - 6, width, height };
-  // solo se usa la posición guardada si sigue cayendo en alguna pantalla
-  if (['x', 'y', 'width', 'height'].every(k => Number.isInteger(pos[k])) && screen.getAllDisplays().some(({ workArea: a }) => pos.x >= a.x - 50 && pos.x < a.x + a.width - 60 && pos.y >= a.y && pos.y < a.y + a.height - 30)) b = pos;
+  const file = `lugar-${name}.json`, pos = readJson(file);
+  // solo se usa el lugar guardado (el que eligió el jugador arrastrando) si sigue cayendo en alguna pantalla
+  const moved = ['x', 'y', 'width', 'height'].every(k => Number.isInteger(pos[k])) && screen.getAllDisplays().some(({ bounds: a }) => pos.x >= a.x - 50 && pos.x < a.x + a.width - 60 && pos.y >= a.y && pos.y < a.y + a.height - 30);
+  const b = moved ? pos : corner(right, width, height);
   const win = new BrowserWindow({
     ...b, show: false, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, maximizable: false, minimizable: false,
     fullscreenable: false, skipTaskbar: true, hasShadow: false,
     focusable: false,   // tocarlo no le saca el foco al juego
     webPreferences: { ...web, backgroundThrottling: false },
   });
-  const part = { name, win, empty: true, on: false }; // vacía hasta que la página avisa su tamaño
+  const part = { name, win, empty: true, on: false, moved, corner: right, want: b }; // vacía hasta que la página avisa su tamaño
   setAnchor(part);
   parts.push(part);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.loadURL(`tft://app/overlay.html?p=${name}`);
   win.webContents.on('did-finish-load', () => win.webContents.send('locked', locked));
   let t;
-  win.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (win.isDestroyed()) return; fs.writeFileSync(inData(file), JSON.stringify(win.getBounds())); setAnchor(part); }, 400); });
+  win.on('move', () => { clearTimeout(t); t = setTimeout(() => { if (win.isDestroyed()) return;
+      const now = win.getBounds(), far = Math.abs(now.x - part.want.x) > 3 || Math.abs(now.y - part.want.y) > 3;
+      if (far) part.moved = true; // la arrastró el jugador
+      if (part.moved) fs.writeFileSync(inData(file), JSON.stringify(now));
+      setAnchor(part);
+    }, 400); });
   win.on('close', e => { if (!quitting) { e.preventDefault(); setMatch(false); } });
   win.on('closed', () => { parts.splice(parts.indexOf(part), 1); });
 }
 function createOverlay() {
-  createPart('items', 400, 180, false);
-  createPart('tablero', 437, 300, true);
+  createPart('items', 254, 170, false);
+  createPart('tablero', 407, 250, true);
   tft.watch(onTft);
 }
 // La ventana cuelga del borde más cercano a la orilla de la pantalla: abajo crece hacia arriba
@@ -135,10 +144,15 @@ function resizePart(part, w, h) {
   part.empty = !w || !h;
   if (!part.empty) {
     const o = part.win.getBounds(), { bounds: d } = screen.getDisplayMatching(o);
-    const width = Math.min(760, Math.max(150, Math.round(w))), height = Math.min(1400, Math.max(34, Math.round(h)));
+    const width = Math.min(760, Math.max(60, Math.round(w))), height = Math.min(1400, Math.max(34, Math.round(h)));
+    if (!part.moved) {
+      part.want = corner(part.corner, width, height);
+      if (['x', 'y', 'width', 'height'].some(k => o[k] !== part.want[k])) part.win.setBounds(part.want);
+      return showPart(part);
+    }
     const x = part.right ? o.x + o.width - width : o.x;
     const y = part.bottom ? Math.max(d.y, o.y + o.height - height) : o.y;
-    if (x !== o.x || y !== o.y || width !== o.width || height !== o.height) part.win.setBounds({ x, y, width, height });
+    if (x !== o.x || y !== o.y || width !== o.width || height !== o.height) part.win.setBounds(part.want = { x, y, width, height });
   }
   showPart(part);
 }

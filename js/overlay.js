@@ -31,6 +31,9 @@
     return i;
   }
   const champPic = id => pic(`${CDN}champions/${id.toLowerCase()}.png`, champs[id]?.name);
+  function namedPic(id) { // sin foto (sin internet): el nombre
+    const p = champPic(id); p.onerror = () => p.replaceWith(el('span', '', champs[id].name)); return p;
+  }
   const itemPic = id => pic(`${CDN}items/${id.toLowerCase()}.png`, items[id]?.name);
 
   const mine = () => { try { const m = JSON.parse(localStorage.getItem('tftb.set19.mine.v1')); return Array.isArray(m) ? m : []; } catch { return []; } };
@@ -152,9 +155,7 @@
       const u = units.find(x => x.row === r && x.col === col);
       const inner = el('i'), hex = el('div', 'hexi' + (u ? ' cost-' + champs[u.id].cost : ''), inner), cell = el('div', 'cell', hex);
       if (!u) return cell;
-      const foto = champPic(u.id);
-      foto.onerror = () => foto.replaceWith(el('span', '', champs[u.id].name)); // sin foto (sin internet): el nombre
-      inner.append(foto);
+      inner.append(namedPic(u.id));
       tickable(cell, u.id, champs[u.id].name);
       if (u.star > 1) cell.append(el('div', 'stars', '★'.repeat(Math.min(3, u.star))));
       cell.append(el('div', 'its', ...(u.items || []).slice(0, 3).map(itemPic)));
@@ -170,7 +171,7 @@
     const order = units.filter((u, i) => (u.items || []).some(x => items[x]) && units.findIndex(x => x.id === u.id && (x.items || []).length) === i)
       .sort((a, b) => pos(a) - pos(b) || b.items.length - a.items.length).slice(0, 3);
     $('ovKeys').replaceChildren(...order.map(u => el('div', 'key',
-      tickable(el('div', 'key-ch', el('div', 'foto cost-' + champs[u.id].cost, champPic(u.id)), el('b', '', champs[u.id].name)), u.id, champs[u.id].name),
+      tickable(el('div', 'key-ch', el('div', 'foto cost-' + champs[u.id].cost, namedPic(u.id))), u.id, champs[u.id].name),
       ...u.items.filter(i => items[i]).slice(0, 3).map((i, n) => tickable(
         el('div', 'item', itemPic(i), (items[i].from || []).length ? el('span', '', ...items[i].from.map(itemPic)) : null),
         `${u.id}:${n}:${i}`, `${items[i].name} (${champs[u.id].name})`)))));
@@ -178,6 +179,7 @@
   }
 
   let playing = !app;          // la partida la inicia y la termina el jugador con un botón
+  let tools = false;           // los botones de tamaño, transparencia y borrar marcas, guardados atrás de «⋯»
   let empty = false, turn = 0; // la ventana de los ítems se esconde si no hay nada que mostrar
   function render() {
     turn++;
@@ -194,16 +196,16 @@
     $('ovName').setAttribute('aria-expanded', String(listOpen));
     $('ovList').hidden = mini || !listOpen || !playing;
     $('ovBody').hidden = mini || listOpen || !c || !playing;
+    $('ovBigger').disabled = readScale() >= 1; $('ovSmaller').disabled = readScale() <= .6;
+    $('ovTools').hidden = !tools; $('ovMore').setAttribute('aria-expanded', String(tools));
+    $('ovNow').hidden = tools || mini || listOpen || !c;
     if (listOpen) renderList();
     if (c) {
       tabs($('ovStages'), [['early', 'Early'], ['late', 'Late']], st, s => { setStage(s); render(); popIn(); });
       [...$('ovStages').querySelectorAll('button')].forEach((b, i) => { b.disabled = !unitsOf(c, i ? 'late' : 'early').length; });
       renderBoard(units);
       const ch = [...new Set(units.map(u => u.id))];
-      const reset = el('button', 'ov-reset', 'New game'); reset.title = 'Clear all the marks'; reset.disabled = !got.size;
-      reset.onclick = () => { got.clear(); saveGot(); fadeMarks(); };
-      const n = el('span', '', `${ch.filter(i => got.has(i)).length}/${ch.length} champions`); n.title = 'Click what you already have';
-      $('ovGot').replaceChildren(n, reset);
+      $('ovGot').textContent = `${ch.filter(i => got.has(i)).length}/${ch.length}`;
     }
     fit();
   }
@@ -214,8 +216,11 @@
     Promise.all(all('.ck').map(n => anim(n, [{ opacity: 1 }, { opacity: 0 }], 220, { fill: 'both' }))).then(() => { if (t === turn) render(); });
   }
 
-  // La ventana de la app sigue el tamaño del contenido. De entrada va con la pantalla, como la interfaz de TFT
-  const readZoom = () => Math.min(1.6, Math.max(.7, +get('tft-overlay-zoom', '') || Math.round(screen.width / 192) / 10));
+  // La ventana de la app sigue el tamaño del contenido. El tamaño va exacto con la pantalla, como la interfaz de TFT:
+  // de ahí solo se puede achicar, porque más grande taparía el juego.
+  const SCREEN = app ? Math.min(screen.width / 1920, screen.height / 1080) : 1;
+  const readScale = () => Math.min(1, Math.max(.6, +get('tft-overlay-escala', '') || 1));
+  const readZoom = () => SCREEN * readScale();
   let zoom = readZoom(), holds = 0, sent = [0, 0];
   function fit(room = 0) {
     document.body.style.zoom = zoom;
@@ -260,9 +265,15 @@
   function resized(old) {
     hold(() => { document.body.style.zoom = zoom; fit(); glow(); return anim($('ov'), [{ scale: old / zoom }, { scale: 1 }], 200); });
   }
-  function resize(d) { const old = zoom; zoom = Math.min(1.6, Math.max(.7, Math.round((zoom + d) * 10) / 10)); if (zoom === old) return; set('tft-overlay-zoom', zoom); resized(old); }
+  function resize(d) {
+    const old = zoom, to = Math.min(1, Math.max(.6, Math.round((readScale() + d) * 10) / 10));
+    if (to === readScale()) return;
+    set('tft-overlay-escala', to); zoom = readZoom(); resized(old); render();
+  }
 
   $('ovName').onclick = () => { if (mini) toggleMini(false); else if (listOpen) closeList(); else openList(); };
+  $('ovMore').onclick = () => { tools = !tools; render(); anim($(tools ? 'ovTools' : 'ovNow'), [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], 300, { easing: SPRING }); };
+  $('ovReset').onclick = () => { if (!got.size) return; got.clear(); saveGot(); fadeMarks(); };
   $('ovMini').onclick = () => toggleMini(!mini);
   $('ovSmaller').onclick = () => resize(-.1);
   $('ovBigger').onclick = () => resize(.1);
@@ -327,7 +338,7 @@
       mini = !!e.newValue;
       if (mini) await anim($('ov'), [{ opacity: op, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], 140);
       render();
-    } else if (k === 'tft-overlay-zoom') { const old = zoom; zoom = readZoom(); if (zoom !== old) resized(old); }
+    } else if (k === 'tft-overlay-escala') { const old = zoom; zoom = readZoom(); if (zoom !== old) resized(old); }
     else if (k === 'tft-overlay-opacidad') fade(+e.newValue || 1);
     else if (k === 'tftb.set19.mine.v1') render();
   });
