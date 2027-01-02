@@ -2,7 +2,7 @@
 :root {
   /* Blanco, negro y grises; en color solo las fotos, los ítems, los aumentos y el costo y las estrellas de los campeones (pedido de Juan).
      El amarillo del logo de la página resalta lo que indica qué hacer o qué está elegido. */
-  --bg: rgba(12,12,12,.97); --panel2: #1d1d1d; --line: #343434; --text: #f0f0f0; --muted: #ababab; --accent: #f7dc62; --tag: #fff;
+  --bg: rgba(25,26,28,.975); --panel2: #292a2c; --line: #444549; --text: #f3f3f3; --muted: #b3b4b7; --accent: #f7dc62; --tag: #fff;
   --c1: #9aa4b1; --c2: #22c55e; --c3: #3b82f6; --c4: #a855f7; --c5: #eab308; --c7: #f97316;
   --hex: 47px; color-scheme: dark;
 }
@@ -68,7 +68,7 @@ img { display: block; }
 .brow.odd { margin-left: calc(var(--hex) / 2 + 1.5px); }
 .cell { position: relative; width: var(--hex); height: calc(var(--hex) * 1.12); flex: none; }
 .hexi { position: absolute; inset: 0; background: var(--line); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.hexi i { position: absolute; inset: 2px; background: #161616; clip-path: inherit; display: grid; place-items: center; font-style: normal; }
+.hexi i { position: absolute; inset: 2px; background: #242527; clip-path: inherit; display: grid; place-items: center; font-style: normal; }
 .hexi i img { width: 100%; height: 100%; object-fit: cover; }
 .hexi i span { max-width: 100%; padding: 0 2px; font-size: 9px; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
 .cost-1 { background: var(--c1); } .cost-2 { background: var(--c2); } .cost-3 { background: var(--c3); }
@@ -86,8 +86,8 @@ img { display: block; }
 .key .tick { -webkit-app-region: no-drag; }
 .key-ch { position: relative; width: 38px; }
 .key-ch .foto { width: 38px; height: 38px; padding: 2px; border-radius: 7px; overflow: hidden; }
-.key-ch .foto img { width: 100%; height: 100%; border-radius: 5px; object-fit: cover; background: #161616; }
-.key-ch .foto span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 5px; background: #161616; font-size: 9px; line-height: 1; text-align: center; overflow: hidden; }
+.key-ch .foto img { width: 100%; height: 100%; border-radius: 5px; object-fit: cover; background: #242527; }
+.key-ch .foto span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 5px; background: #242527; font-size: 9px; line-height: 1; text-align: center; overflow: hidden; }
 .item { position: relative; width: 100%; display: flex; align-items: center; gap: 2px; background: var(--panel2); border-radius: 6px; padding: 2px; }
 .item > img { width: 30px; height: 30px; border-radius: 5px; margin-right: auto; }
 .item > span { display: flex; gap: 2px; }
@@ -108,7 +108,7 @@ img { display: block; }
 
 .ov-board .hexi i span, .foto span { color: var(--text); }
 /* sin foto (sin internet): el nombre corto del ítem */
-.noimg { display: grid; place-items: center; overflow: hidden; width: 30px; height: 30px; flex: none; border-radius: 5px; background: #2b2b2b; font-size: 8px; line-height: 1; text-align: center; }
+.noimg { display: grid; place-items: center; overflow: hidden; width: 30px; height: 30px; flex: none; border-radius: 5px; background: #37393c; font-size: 8px; line-height: 1; text-align: center; }
 .item > .noimg { margin-right: auto; } .its .noimg { width: 15px; height: 15px; font-size: 0; } .item > span .noimg { width: 19px; height: 19px; font-size: 7px; }
 
 /* Menú del momento (aumento, carrusel, envío): ocupa el lugar del tablero, sin pasarse de su alto */
@@ -116,10 +116,10 @@ img { display: block; }
 .ov-menu .ov-head .ov-tabs button { padding: 5px 10px; }
 .m-row { display: flex; align-items: center; gap: 8px; height: 34px; padding: 6px 8px 0; }
 .m-row b { flex: 1; min-width: 0; color: var(--accent); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.m-row input { flex: 1; min-width: 0; height: 26px; padding: 0 9px; border: 1px solid #5a5a5a; border-radius: 6px; background: #0c0c0c; color: #fff; font: inherit; outline: none; }
+.m-row input { flex: 1; min-width: 0; height: 26px; padding: 0 9px; border: 1px solid #64666b; border-radius: 6px; background: #161719; color: #fff; font: inherit; outline: none; }
 .m-row input:focus { border-color: var(--accent); } .m-row input::placeholder { color: var(--muted); }
 .m-row .ov-tabs button { padding: 4px 6px; }
-.m-main { height: 136px; margin-top: 6px; padding: 0 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a5a5a transparent; }
+.m-main { height: 136px; margin-top: 6px; padding: 0 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #64666b transparent; }
 .m-foot { height: 30px; margin: 5px 8px 7px; font-size: 11px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .aug { display: flex; align-items: center; gap: 8px; width: 100%; height: 27px; padding: 0 6px; border-radius: 6px; text-align: left; }
 .aug:hover, .aug:focus-visible { background: var(--line); }
@@ -137,10 +137,10 @@ img { display: block; }
 .part.first { border-color: var(--accent); } .part.first b { color: var(--accent); }
 .m-line { display: flex; align-items: center; gap: 5px; margin: 0 0 7px; } .m-line > small { width: 76px; flex: none; color: var(--muted); font-size: 11px; line-height: 1.2; }
 .m-line .foto { width: 36px; height: 36px; padding: 2px; border-radius: 7px; overflow: hidden; flex: none; }
-.m-line .foto img, .m-line .foto span { width: 100%; height: 100%; border-radius: 5px; object-fit: cover; background: #161616; }
+.m-line .foto img, .m-line .foto span { width: 100%; height: 100%; border-radius: 5px; object-fit: cover; background: #242527; }
 .m-line .foto span { display: grid; place-items: center; font-size: 8px; line-height: 1; text-align: center; overflow: hidden; }
 .m-line > img, .m-line > .noimg { width: 34px; height: 34px; border-radius: 5px; }
-.m-change { margin-left: auto; padding: 3px 9px; border: 1px solid #5a5a5a; border-radius: 6px; font-size: 12px; } .m-change:hover { border-color: var(--accent); color: var(--accent); }
+.m-change { margin-left: auto; padding: 3px 9px; border: 1px solid #64666b; border-radius: 6px; font-size: 12px; } .m-change:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Progreso de la partida: finito, centrado debajo de la barra de rondas de TFT. Lo mueve el jugador. */
 .ov.prog { width: max-content; border-radius: 17px; -webkit-app-region: drag; }
@@ -151,13 +151,13 @@ img { display: block; }
 .ov-prog .ov-btn { font-size: 18px; line-height: 1; } .ov-prog .ov-btn svg { width: 14px; }
 #pNext { color: var(--accent); }
 .p-rounds { display: flex; width: 200px; }
-.p-rounds button { width: 27px; height: 30px; display: grid; place-items: center; color: #8a8a8a; }
+.p-rounds button { width: 27px; height: 30px; display: grid; place-items: center; color: #94969a; }
 .p-rounds button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-.p-rounds .done { color: #484848; } .p-rounds .stop { color: #fff; }
+.p-rounds .done { color: #56585c; } .p-rounds .stop { color: #fff; }
 .p-rounds button:hover { color: var(--text); }
 .p-rounds button[aria-current] { width: 38px; }
 .p-rounds button[aria-current] span { padding: 2px 6px; border-radius: 8px; background: var(--accent); color: #0c0c0c; font-size: 12px; font-weight: 800; }
 .p-say { width: 142px; padding: 0 6px; text-align: left; font-size: 12px; white-space: nowrap; }
 .p-say.now { color: var(--accent); font-weight: 700; }
-.p-duo { height: 22px; padding: 0 9px; border: 1px solid #5a5a5a; border-radius: 11px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.p-duo { height: 22px; padding: 0 9px; border: 1px solid #64666b; border-radius: 11px; color: var(--muted); font-size: 11px; font-weight: 700; }
 .p-duo[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0c0c0c; }

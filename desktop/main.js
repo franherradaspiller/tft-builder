@@ -60,7 +60,7 @@ app.on('web-contents-created', (e, wc) => {
 
 function showBuilder() {
   if (builder) { if (builder.isMinimized()) builder.restore(); builder.show(); builder.focus(); return; }
-  builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#0d0f14', icon: path.join(SITIO, 'icons/icon-192.png'), webPreferences: web });
+  builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#161719', icon: path.join(SITIO, 'icons/icon-192.png'), webPreferences: web });
   builder.loadURL('tft://app/index.html');
   builder.webContents.on('did-finish-load', () => { sendUpdate(); builder.webContents.send('match', playing); });
   builder.on('closed', () => {
