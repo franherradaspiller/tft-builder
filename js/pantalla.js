@@ -14,6 +14,8 @@
     aug.innerHTML = ARROW('M9 5l7 7-7 7') + '<span>Augments and items</span>'; aug.setAttribute('aria-label', 'Augments and items panel');
     document.querySelector('#panelComps .head-actions').append(comps);
     const head = document.createElement('div'); head.className = 'panel-head'; head.append(aug, right.querySelector('h3')); right.prepend(head);
+    // «Clear board» va adentro del tablero; el código para TFT se copia desde el overlay (Import)
+    document.querySelector('.board-wrap').append(document.getElementById('btnClear')); document.getElementById('btnShare').hidden = true;
     if (!app || !app.win) return;
     const box = document.createElement('div'); box.className = 'win-btns';
     [['min', 'Minimize', 'M5 12h14'], ['window', 'Leave full screen (F11)', 'M8 8V5h11v11h-3M5 8h11v11H5z'], ['close', 'Close', 'M6 6l12 12M18 6 6 18']].forEach(([what, name, d]) => {

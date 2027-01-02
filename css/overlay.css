@@ -18,14 +18,12 @@ img { display: block; }
    debajo del último jugador y al lado de la tienda; abajo a la izquierda 260x250, al lado de comprar XP.
    Los paneles tienen que entrar ahí: no pueden tapar nada del juego. */
 .ov { width: 406px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.ov.locked { border-color: transparent; }
 /* en la app cuelga del borde más cercano a la orilla de la pantalla */
 .ov { position: fixed; top: 0; left: 0; transform-origin: 0 0; }
 .a-right .ov { left: auto; right: 0; transform-origin: 100% 0; }
 .a-bottom .ov { top: auto; bottom: 0; transform-origin: 0 100%; }
 .a-right.a-bottom .ov { transform-origin: 100% 100%; }
 .ov-btn { transition: opacity .2s, visibility .2s; }
-.ov.locked .ov-btn { opacity: 0; visibility: hidden; }
 .ov-ring { position: absolute; z-index: 9; pointer-events: none; background: var(--accent); clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 9%, 8% 29%, 8% 71%, 50% 91%, 92% 71%, 92% 29%, 50% 9%); }
 .ov-scan { position: absolute; z-index: 9; pointer-events: none; left: 0; right: 0; height: 3px; background: var(--accent); box-shadow: 0 0 14px 4px var(--accent); }
 
@@ -55,7 +53,7 @@ img { display: block; }
 .pill { position: absolute; top: 6px; bottom: 0; border-radius: 6px; background: var(--accent); }
 .ov-bar .pill { top: 0; }
 .ov-tabs button[aria-pressed="true"] { color: #0c0c0c; font-weight: 600; }
-.ov-comps { height: 181px; overflow-y: auto; padding: 6px 8px 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.ov-comps { height: 166px; overflow-y: auto; padding: 6px 8px 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .ov-comps button { display: flex; align-items: center; gap: 7px; width: 100%; padding: 4px; border-radius: 6px; text-align: left; }
 .ov-comps button:hover, .ov-comps button[aria-current="true"] { background: var(--line); }
 .ov-comps img { width: 28px; height: 28px; border-radius: 5px; object-fit: cover; flex: none; }
@@ -108,7 +106,6 @@ img { display: block; }
 /* Import: ocupa el lugar del contador al empezar la partida, para que el panel no crezca */
 .ov-import { height: 24px; margin: 0 4px 0 6px; padding: 0 9px; border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); font-size: 12px; font-weight: 600; }
 .ov-import:hover { background: var(--accent); color: #0c0c0c; }
-.ov.locked .ov-import { visibility: hidden; }
 .ov-body { position: relative; }
 .ov-note { position: absolute; z-index: 5; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 9px; background: #202123; cursor: pointer; }
 .ov-note svg { flex: none; width: 20px; fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
@@ -183,7 +180,6 @@ img { display: block; }
 .ov-duo .foto img, .ov-duo .foto span { width: 100%; height: 100%; border-radius: 4px; object-fit: cover; background: #242527; } .ov-duo .foto span { font-size: 0; }
 .coin { display: flex; align-items: center; gap: 3px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .coin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f7dc62; box-shadow: inset 0 0 0 1.5px #b98212; }
-.ov.locked #dChange { visibility: hidden; }
 
 /* Progreso de la partida: finito, centrado debajo de la barra de rondas de TFT. Lo mueve el jugador. */
 .ov.prog { width: max-content; border-radius: 17px; }

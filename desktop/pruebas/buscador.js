@@ -25,6 +25,14 @@ const ok = (c, t) => { if (!c) throw new Error('FALLA ' + t); console.log('OK  '
   await tab("document.querySelector('#ovComps button').click()"); await S(1000);
   await prog("for (let i = 0; i < 4; i++) document.getElementById('pNext').click()"); await S(1200);
   ok(await tab("!document.getElementById('ovMenu').hidden"), 'en 2-1 se abre el menú de aumentos');
+  ok(await tab("document.querySelectorAll('.ask-kind button').length === 3"), 'pregunta qué tipo de aumento salió');
+  await tab("document.querySelector('.ask-kind .k-prismatic').click()"); await S(500);
+  ok(await tab("(() => { const A = window.TFT_AUGMENTS.augments, r = Object.fromEntries(Object.values(A).map(a => [a.name + a.rarity, 1])), n = [...document.querySelectorAll('.aug-grid .aug b')].map(b => b.textContent); return n.length > 5 && n.every(x => r[x + 'prismatic']); })()"), 'recomienda solo los de ese tipo');
+  await tab("document.querySelector('#ovNav button:nth-of-type(2)').click()"); await S(500);
+  ok(await tab("document.querySelectorAll('.i-key').length > 0 && !document.getElementById('ovMenu').hidden"), 'la solapa Items muestra los ítems');
+  await tab("document.querySelector('#ovNav button:nth-of-type(1)').click()"); await S(700);
+  ok(await tab("document.getElementById('ovMenu').hidden && !document.getElementById('ovBody').hidden"), 'la solapa Comp muestra el tablero');
+  await tab("document.querySelector('#ovNav button:nth-of-type(3)').click()"); await S(700);
   ok(await tab("document.getElementById('mFind').hidden"), 'los demás aumentos arrancan plegados');
   await tab("document.getElementById('mAll').click()"); await S(400);
   ps('juego'); await S(800);
@@ -43,7 +51,7 @@ const ok = (c, t) => { if (!c) throw new Error('FALLA ' + t); console.log('OK  '
   ok(await tab("document.getElementById('mFind').value") === 'x', 'se puede volver a escribir');
   ps('clic', 300, 300); await S(1000);
   const last = ps('activa'); ok(last === game, `al tocar el juego el teclado queda en el juego (${last})`);
-  await tab("document.getElementById('mClose').click()"); await S(900); // con el menú abierto los ítems están escondidos
+  await tab("document.querySelector('#ovNav button').click()"); await S(900); // con el menú abierto los ítems están escondidos
   ok(JSON.parse(await prog('JSON.stringify([screenY, innerWidth > 100])'))[1], 'la barra de progreso está');
   process.exit(0);
 })().catch(e => { console.error(e.message); process.exit(1); });

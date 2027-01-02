@@ -13,12 +13,10 @@ contextBridge.exposeInMainWorld('tftApp', {
   update: () => ipcRenderer.send('overlay', 'update'),
   onUpdate: fn => ipcRenderer.on('update', (e, st) => fn(st)),
   copyCode: code => ipcRenderer.invoke('copiar-codigo', String(code)), // código de equipo al portapapeles
-  lock: () => ipcRenderer.send('overlay', 'lock'),
   prompt: (msg, value) => ipcRenderer.sendSync('prompt', String(msg ?? ''), String(value ?? '')),
   size: (w, h) => ipcRenderer.send('overlay-size', w, h),
   morph: (pw, ph, bw, bh) => ipcRenderer.invoke('overlay-morph', pw, ph, bw, bh), // lugar para pasar de botón a barra de rondas
   typing: on => ipcRenderer.send('overlay-typing', !!on), // tomar o soltar el teclado para el buscador
   onVisible: fn => ipcRenderer.on('visible', (e, on) => fn(!!on)),
   onAnchor: fn => ipcRenderer.on('anchor', (e, right, bottom) => fn(!!right, !!bottom)),
-  onLock: fn => ipcRenderer.on('locked', (e, on) => fn(!!on)),
 });

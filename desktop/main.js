@@ -8,8 +8,8 @@ const tft = require('./tft'), update = require('./update');
 
 const SITIO = path.join(__dirname, 'sitio');
 const COMPS_URL = 'https://franherradaspiller.github.io/tft-builder/data/comps19.js'; // se renueva todos los días
-const KEY_SHOW = 'CommandOrControl+Shift+O', KEY_LOCK = 'CommandOrControl+Shift+L';
-let builder = null, tray = null, locked = false, quitting = false;
+const KEY_SHOW = 'CommandOrControl+Shift+O';
+let builder = null, tray = null, quitting = false;
 // El overlay sale cuando el jugador toca «Start match» (la app no sabe si hay partida: no lee el juego).
 // Con TFT abierto y sin partida iniciada se ve solo ese botón, chiquito.
 let playing = false, hidden = false, tftOpen = false;
@@ -50,7 +50,7 @@ function addNotice(id, title, body, version) {
 function sendState() {
   if (!builder) return;
   const s = settings();
-  builder.webContents.send('estado', { version: app.getVersion(), updates: !!up, notices: notices(), settings: { abrirConTft: !!s.abrirConTft, avisosWindows: s.avisosWindows !== false, pantallaCompleta: fullWanted(), locked } });
+  builder.webContents.send('estado', { version: app.getVersion(), updates: !!up, notices: notices(), settings: { abrirConTft: !!s.abrirConTft, avisosWindows: s.avisosWindows !== false, pantallaCompleta: fullWanted() } });
 }
 // Si falta el acceso directo del menú Inicio, el buscador de Windows no encuentra la app: lo vuelve a crear
 function startMenuLink() {
@@ -154,7 +154,6 @@ function createPart(name, width, height, place) {
   parts.push(part);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.loadURL(`tft://app/overlay.html?p=${name}`);
-  win.webContents.on('did-finish-load', () => win.webContents.send('locked', locked));
   win.on('close', e => { if (!quitting) { e.preventDefault(); setMatch(false); } });
   win.on('closed', () => { parts.splice(parts.indexOf(part), 1); });
 }
@@ -206,12 +205,7 @@ function onTft(open) {
   // al terminar de jugar es buen momento para actualizar: se recuerda una sola vez
   if (!open && tftOpen && !reminded && up && up.state.status === 'available') { reminded = true; notifyUpdate(); }
   tftOpen = open; watchFront(open); if (!open && playing) setMatch(false); else refresh(); }
-const mouse = () => parts.forEach(({ win, morph }) => win.setIgnoreMouseEvents(!!morph || (locked && playing))); // el botón de iniciar siempre se puede tocar
-function setLocked(on) {
-  locked = on;
-  mouse(); parts.forEach(({ win }) => win.webContents.send('locked', on));
-  menu(); sendState();
-}
+const mouse = () => parts.forEach(({ win, morph }) => win.setIgnoreMouseEvents(!!morph));
 // Para escribir en el buscador la ventana tiene que tomar el teclado. Al terminar se lo devuelve al juego:
 // deja de estar encima de todo un instante, para que la ventana que sigue sea la que estaba usando el jugador.
 function typing(part, on) {
@@ -278,7 +272,6 @@ function buildMenu() {
     { label: 'Open builder', click: showBuilder },
     { label: playing ? 'End match' : 'Start match', click: () => setMatch(!playing) },
     { label: 'Show overlay', type: 'checkbox', checked: playing && !hidden, enabled: playing, accelerator: KEY_SHOW, click: toggle },
-    { label: 'Clicks go through overlay', type: 'checkbox', checked: locked, accelerator: KEY_LOCK, click: () => setLocked(!locked) },
     { type: 'separator' },
     { label: 'Open only with TFT', type: 'checkbox', checked: !!settings().abrirConTft, click: i => setOpenWithTft(i.checked) },
     { label: updateLabel(), enabled: !!up && !['downloading', 'checking'].includes(up.state.status), click: updateClick },
@@ -303,7 +296,6 @@ ipcMain.on('prompt', (e, msg, value) => {
 
 ipcMain.on('overlay', (e, what) => {
   if (what === 'match') setMatch(!playing);
-  else if (what === 'lock') setLocked(!locked);
   else if (what === 'update') updateClick();
 });
 // Perfil del jugador: va en su propio archivo junto a los ajustes, que las actualizaciones no tocan.
@@ -325,7 +317,6 @@ ipcMain.on('ajuste', (e, name, on) => {
   if (name === 'abrirConTft') setOpenWithTft(on);
   else if (name === 'avisosWindows') { saveSetting({ avisosWindows: on }); sendState(); }
   else if (name === 'pantallaCompleta') setFull(on);
-  else if (name === 'locked') setLocked(on);
   else if (name === 'read') saveNotices(notices().map(n => ({ ...n, read: true })));
   else if (name === 'clear') saveNotices([]);
   else if (name === 'quit') app.quit();
@@ -369,8 +360,7 @@ app.whenReady().then(async () => {
   if (!HIDDEN) showBuilder();
   createOverlay();
   if (settings().abrirConTft) openWithTft(true);
-  const ok = [globalShortcut.register(KEY_SHOW, toggle), globalShortcut.register(KEY_LOCK, () => setLocked(!locked))];
-  if (ok.includes(false)) notify('Another program is using ' + (ok[0] ? 'Ctrl+Shift+L' : 'Ctrl+Shift+O') + '. Use the TFT Builder icon next to the clock instead.');
+  if (!globalShortcut.register(KEY_SHOW, toggle)) notify('Another program is using Ctrl+Shift+O. Use the TFT Builder icon next to the clock instead.');
   menu();
   // si la app queda abierta varios días, las comps nuevas aparecen al reabrir las ventanas
   setInterval(updateComps, 6 * 3600e3);

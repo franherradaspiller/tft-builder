@@ -468,11 +468,11 @@
     n.hidden = false; anim(n, [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320, { easing: SPRING });
     clearTimeout(noteT); noteT = setTimeout(hideNote, ms);
   }
-  // Si hace mucho que no marca nada, le pregunta qué consiguió. Nunca encima de otro menú ni con los clics trabados.
+  // Si hace mucho que no marca nada, le pregunta qué consiguió. Nunca encima de otro menú.
   const ASK = 4 * 60e3; let asked = 0;
   function askItems() {
     const c = find(compId);
-    if (!playing || !shown || !c || moment || listOpen || mini || !$('ovNote').hidden || round[0] === '1' || $('ov').classList.contains('locked')) return;
+    if (!playing || !shown || !c || moment || listOpen || mini || !$('ovNote').hidden || round[0] === '1') return;
     if (Date.now() - Math.max(since, asked, +get('tft-overlay-marca', '') || 0) < ASK || !needs(c, true).some(o => o.left > 0)) return;
     asked = Date.now(); note(false, 'What items do you have now?', 'Click here to mark them and see what is missing.', () => openMenu('parts'), 20000);
   }
@@ -691,10 +691,6 @@
       if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; more = false; } return PROG && shown && !calm.matches ? morph() : render(); }
       if (!on) { await anim($('ov'), [{ opacity: op, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], 160); return render(); }
       render();
-    });
-    app.onLock(on => {
-      if (on === $('ov').classList.contains('locked')) return;
-      $('ov').classList.toggle('locked', on); // los botones se funden por CSS
     });
     // De qué borde cuelga la ventana, para que al crecer el contenido quede quieto en la pantalla
     app.onAnchor((right, bottom) => { if (PROG) return; document.body.classList.toggle('a-right', right); document.body.classList.toggle('a-bottom', bottom); });
