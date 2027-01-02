@@ -30,9 +30,29 @@ const settings = () => readJson('ajustes.json');
 const saveSetting = o => fs.writeFileSync(inData('ajustes.json'), JSON.stringify({ ...settings(), ...o }));
 function notify(body, onClick) {
   if (!Notification.isSupported()) return;
-  const n = new Notification({ title: 'TFT Builder', body, icon: path.join(SITIO, 'icons/icon-192.png') });
+  const n = new Notification({ title: 'TFT Builder', body, icon: path.join(SITIO, 'icons/app-192.png') });
   if (onClick) n.on('click', onClick);
   n.show();
+}
+
+// Notificaciones que se ven en Ajustes: las últimas 30, guardadas en la compu
+const notices = () => { const a = readJson('avisos.json'); return Array.isArray(a) ? a : []; };
+function saveNotices(a) { fs.writeFileSync(inData('avisos.json'), JSON.stringify(a.slice(0, 30))); sendState(); }
+function addNotice(id, title, body, version) {
+  const all = notices();
+  if (!all.some(n => n.id === id)) saveNotices([{ id, title, body, version, at: Date.now(), read: false }, ...all]);
+}
+function sendState() {
+  if (!builder) return;
+  const s = settings();
+  builder.webContents.send('estado', { version: app.getVersion(), updates: !!up, notices: notices(), settings: { abrirConTft: !!s.abrirConTft, avisosWindows: s.avisosWindows !== false, locked } });
+}
+// La primera vez que abre una versión nueva deja anotado que se actualizó
+function noteVersion() {
+  const v = app.getVersion(), before = settings().ultimaVersion;
+  if (before === v) return;
+  saveSetting({ ultimaVersion: v });
+  if (before) addNotice('instalada-' + v, `Updated to ${v}`, `You had ${before}.`);
 }
 
 // Comps del día: baja el archivo del sitio publicado y lo guarda. Sin internet quedan las últimas.
@@ -40,7 +60,11 @@ async function updateComps() {
   try {
     const r = await net.fetch(COMPS_URL, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
     const js = r.ok && limpiar(await r.text());
-    if (js) fs.writeFileSync(inData('comps19.js'), js);
+    if (!js) return;
+    const file = inData('comps19.js'), old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    if (old === js) return;
+    fs.writeFileSync(file, js);
+    if (old) addNotice('comps-' + Date.now(), 'New comps', builder ? 'The tier list changed. Close this window and open it again to see it.' : 'The tier list was updated with the latest comps.');
   } catch { /* sin conexión */ }
 }
 
@@ -60,7 +84,8 @@ app.on('web-contents-created', (e, wc) => {
 
 function showBuilder() {
   if (builder) { if (builder.isMinimized()) builder.restore(); builder.show(); builder.focus(); return; }
-  builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#161719', icon: path.join(SITIO, 'icons/icon-192.png'), webPreferences: web });
+  builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#161719', icon: path.join(SITIO, 'icons/app-192.png'), webPreferences: web });
+  builder.maximize(); // se abre ocupando toda la pantalla (pedido de Juan)
   builder.loadURL('tft://app/index.html');
   builder.webContents.on('did-finish-load', () => { sendUpdate(); builder.webContents.send('match', playing); });
   builder.on('closed', () => {
@@ -144,7 +169,7 @@ const mouse = () => parts.forEach(({ win }) => win.setIgnoreMouseEvents(locked &
 function setLocked(on) {
   locked = on;
   mouse(); parts.forEach(({ win }) => win.webContents.send('locked', on));
-  menu();
+  menu(); sendState();
 }
 // Para escribir en el buscador la ventana tiene que tomar el teclado. Al terminar se lo devuelve al juego:
 // deja de estar encima de todo un instante, para que la ventana que sigue sea la que estaba usando el jugador.
@@ -178,15 +203,21 @@ function resizePart(part, w, h) {
 function openWithTft(on) {
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: on, args: ['--hidden'] });
 }
-function setOpenWithTft(on) { saveSetting({ abrirConTft: on }); openWithTft(on); menu(); }
+function setOpenWithTft(on) { saveSetting({ abrirConTft: on }); openWithTft(on); menu(); sendState(); }
 
 function sendUpdate() { if (builder && up) builder.webContents.send('update', { ...up.state, current: app.getVersion() }); }
 let announced = null, asked = false, reminded = false;
-const notifyUpdate = () => notify(`Version ${up.state.version} is available. Click to update.`, () => { showBuilder(); updateClick(); });
+// Con la ventana adelante alcanza con el cartel de adentro; si no, avisa Windows. En partida espera a que se cierre TFT.
+const inFront = () => !!builder && builder.isFocused();
+const notifyUpdate = () => { if (!inFront() && settings().avisosWindows !== false) notify(`Version ${up.state.version} is available. Click to update.`, () => { showBuilder(); updateClick(); }); };
 function onUpdate(st) {
-  if (st.status === 'available' && announced !== st.version) { announced = st.version; notifyUpdate(); }
-  if (asked && st.status === 'none') notify(`You have the latest version (${app.getVersion()}).`);
-  if (asked && st.status === 'error') notify('Could not update. Check your connection and try again later.');
+  if (st.status === 'available' && announced !== st.version) {
+    announced = st.version;
+    addNotice('version-' + st.version, `Version ${st.version} is out`, 'It takes a moment and keeps your comps.', st.version);
+    if (!playing) notifyUpdate();
+  }
+  if (asked && !inFront() && st.status === 'none') notify(`You have the latest version (${app.getVersion()}).`);
+  if (asked && !inFront() && st.status === 'error') notify('Could not update. Check your connection and try again later.');
   if (['none', 'error', 'available'].includes(st.status)) asked = false;
   sendUpdate(); menu();
 }
@@ -236,8 +267,17 @@ ipcMain.on('prompt', (e, msg, value) => {
 ipcMain.on('overlay', (e, what) => {
   if (what === 'match') setMatch(!playing);
   else if (what === 'lock') setLocked(!locked);
-  else if (what === 'menu' && builder) buildMenu().popup({ window: builder });
   else if (what === 'update') updateClick();
+});
+ipcMain.on('ajustes-listo', () => { sendState(); sendUpdate(); });
+ipcMain.on('ajuste', (e, name, on) => {
+  if (!builder || e.sender !== builder.webContents) return;
+  if (name === 'abrirConTft') setOpenWithTft(on);
+  else if (name === 'avisosWindows') { saveSetting({ avisosWindows: on }); sendState(); }
+  else if (name === 'locked') setLocked(on);
+  else if (name === 'read') saveNotices(notices().map(n => ({ ...n, read: true })));
+  else if (name === 'clear') saveNotices([]);
+  else if (name === 'quit') app.quit();
 });
 ipcMain.on('overlay-typing', (e, on) => {
   const part = parts.find(p => p.win.webContents === e.sender);
@@ -257,10 +297,12 @@ app.whenReady().then(async () => {
   // con internet lenta no se espera: se abre con las últimas comps guardadas
   await Promise.race([updateComps(), new Promise(ok => setTimeout(ok, 2500))]);
   try {
-    tray = new Tray(nativeImage.createFromPath(path.join(SITIO, 'icons/icon-192.png')).resize({ width: 16, height: 16, quality: 'best' }));
+    tray = new Tray(nativeImage.createFromPath(path.join(SITIO, 'icons/app-192.png')).resize({ width: 16, height: 16, quality: 'best' }));
     tray.setToolTip('TFT Builder');
     tray.on('click', showBuilder);
   } catch { /* sin bandeja */ }
+  noteVersion();
+  if (!app.isPackaged && process.env.TFT_SIMULAR) up = update.create(require('./pruebas/simular'), onUpdate);
   if (app.isPackaged && process.platform === 'win32') up = update.create(require('electron-updater').autoUpdater, onUpdate);
   if (!HIDDEN) showBuilder();
   createOverlay();
@@ -270,5 +312,5 @@ app.whenReady().then(async () => {
   menu();
   // si la app queda abierta varios días, las comps nuevas aparecen al reabrir las ventanas
   setInterval(updateComps, 6 * 3600e3);
-  if (up) { setTimeout(() => up.check(), 8000); setInterval(() => up.check(), 6 * 3600e3); }
+  if (up) { setTimeout(() => up.check(), 1500); setInterval(() => up.check(), 6 * 3600e3); }
 });

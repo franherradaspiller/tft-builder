@@ -1138,9 +1138,20 @@
   const okComp = c => c && typeof c.id === 'string' && typeof c.name === 'string' && TIERS.includes(c.tier)
     && [null, 'S', 'A', 'B', 'C'].includes(c.situationalTier ?? null)
     && Array.isArray(c.units) && c.units.every(okUnit) && (!c.early || (Array.isArray(c.early) && c.early.every(okUnit)));
+  // Perfil de la app de Windows (js/perfil.js). En la página no existe y el respaldo queda como siempre.
+  const PROFILE_STORE = 'tftb.perfil.v1';
+  const cleanProfile = p => {
+    const t = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+    const o = { name: t(p?.name, 24), riot: t(p?.riot, 24), server: t(p?.server, 4), champ: champById[p?.champ] ? p.champ : '' };
+    return Object.values(o).some(Boolean) ? o : null;
+  };
+  const loadProfile = () => { try { return window.tftApp ? cleanProfile(JSON.parse(localStorage.getItem(PROFILE_STORE))) : null; } catch { return null; } };
+  const saveProfile = p => { try { localStorage.setItem(PROFILE_STORE, JSON.stringify(p)); } catch { toast('Could not save your profile'); } };
+  if (window.tftApp) window.tftPerfil = { load: loadProfile, save: saveProfile, clean: cleanProfile, img: id => img.champ(id), comps: () => myComps };
   $('#btnExport').addEventListener('click', () => {
-    if (!myComps.length) return toast('You have no comps in My comps to export');
-    const blob = new Blob([JSON.stringify({ app: 'tft-builder', version: 2, exportedAt: new Date().toISOString(), comps: myComps.map(({ dirty, ...c }) => c) }, null, 2)], { type: 'application/json' });
+    const profile = loadProfile();
+    if (!myComps.length && !profile) return toast('You have no comps in My comps to export');
+    const blob = new Blob([JSON.stringify({ app: 'tft-builder', version: 2, exportedAt: new Date().toISOString(), comps: myComps.map(({ dirty, ...c }) => c), ...(profile && { profile }) }, null, 2)], { type: 'application/json' });
     const a = el('a');
     a.href = URL.createObjectURL(blob);
     a.download = `tft-builder-backup-${new Date().toLocaleDateString('sv-SE')}.json`;
@@ -1158,8 +1169,15 @@
     if (!Array.isArray(data?.comps) || !data.comps.every(okComp)) return alert('This file is not a valid TFT Builder backup. Nothing was changed.');
     // Los respaldos viejos traían también la tier list: solo se importan las composiciones propias
     const own = data.comps.filter(c => !fixedIds.has(c.id));
+    const profile = window.tftApp ? cleanProfile(data.profile) : null;
+    if (!own.length && profile) { // respaldo con perfil y sin comps: las comps de esta compu no se tocan
+      if (!confirm('This backup has only a profile. Replace yours with it?')) return;
+      saveProfile(profile);
+      return location.reload();
+    }
     if (!own.length) return alert('The backup has no comps of your own to import. Nothing was changed.');
-    if (!confirm(`This replaces My comps with the ${own.length} from the backup. Continue?`)) return;
+    if (!confirm(`This replaces My comps${profile ? ' and your profile' : ''} with the ${own.length} ${profile ? `${own.length === 1 ? 'comp' : 'comps'} and the profile ` : ''}from the backup. Continue?`)) return;
+    if (profile) saveProfile(profile);
     myComps = own; save();
     location.reload(); // recarga: vuelve a correr la migración de datos y reinicia el estado
   });

@@ -1,14 +1,12 @@
 /* Solo en la app de escritorio: todo en blanco y grises muy oscuros (el tono 3 que eligió Juan entre el negro y el grafito), menos las fotos, los ítems, los aumentos y los colores
    de costo y estrellas de los campeones (pedido de Juan).
    El amarillo del logo de la página resalta lo elegido, los botones principales y lo que indica qué hacer. */
-:root:not([data-theme="light"]) {
+:root:root {
   --bg: #161719; --panel: #202123; --panel2: #2a2c2e; --line: #424447; --text: #f5f5f6; --muted: #b2b3b6; --accent: #f7dc62;
   --tS: #fff; --tA: #d2d2d2; --tB: #ababab; --tC: #868686; --tX: #666;
   --topbar: #1c1c1e; --cell-frame: #3a3b3f; --cell-inner: #28292c; --ticon: #3c3d41; --tip: #121314; --hover: rgba(255,255,255,.05); --drop: rgba(255,255,255,.06); --thumb-hover: #585a5e;
   color-scheme: dark;
 }
-:root[data-theme="light"] { --accent: #8a5606; }
-:root[data-theme="light"] :is(.btn.on, .btn.update, .seg button[aria-checked="true"], .theme-switch button[aria-checked="true"], .toast, .trend.new, .vtab.active) { background: #efc53a; border-color: #efc53a; color: #111; }
 .vtab.active { background: var(--accent); border-color: var(--accent); } 
 .ticon, .trait-circ, .emb-slot img, .emb-opt img { filter: grayscale(1); }
 .btn.update { color: #0c0c0c; }
@@ -17,9 +15,15 @@
 .mine-grid .comp-chip .del:hover, .mine-grid .comp-chip .del:focus-visible { color: var(--accent); background: var(--hover); }
 .btn.danger { color: var(--text); border-color: var(--muted); } .btn.danger:hover { background: var(--accent); color: var(--bg); }
 .tab[data-stage="early"] .dot { background: #8a8a8a; }
-/* carry y tanque: blanco (negro en el tema claro) y gris en vez de rojo y celeste; el amarillo se confunde con los de costo 5 */
-:root { --carry: #fff; --tank: #8a8a8a; } :root[data-theme="light"] { --carry: #1a1a1a; --tank: #7a7a7a; }
+/* carry y tanque: blanco y gris en vez de rojo y celeste; el amarillo se confunde con los de costo 5 */
+:root { --carry: #fff; --tank: #8a8a8a; }
 .cell.key-carry { --key: var(--carry); } .cell.key-tank { --key: var(--tank); }
 .key-legend .carry::before { background: var(--carry); } .key-legend .tank::before { background: var(--tank); }
 .key-tip.carry { color: var(--carry); } .key-tip.tank { color: var(--muted); }
 .emb-fit .ok { color: var(--accent); }
+/* adentro de la app, la espátula sola; el fondo dorado es solo para los íconos de Windows (icons/app-*.png) */
+.brand .logo { content: url(../icons/espatula.svg); }
+/* la app tiene un solo tema: sin selector */
+#themeSwitch { display: none; }
+/* sin barras de desplazamiento en ningún lado (pedido de Juan): se sigue bajando con la rueda */
+* { scrollbar-width: none !important; }

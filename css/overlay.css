@@ -161,3 +161,5 @@ img { display: block; }
 .p-say.now { color: var(--accent); font-weight: 700; }
 .p-duo { height: 22px; padding: 0 9px; border: 1px solid #64666b; border-radius: 11px; color: var(--muted); font-size: 11px; font-weight: 700; }
 .p-duo[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0c0c0c; }
+/* sin barras de desplazamiento en ningún lado (pedido de Juan): se sigue bajando con la rueda */
+* { scrollbar-width: none !important; }

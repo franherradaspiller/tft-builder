@@ -23,6 +23,7 @@
   (function () {
     var t = null;
     try { t = localStorage.getItem('tft-tema'); } catch (e) { /* nada */ }
+    if (window.tftApp) t = 'dark'; // la app va solo en grafito, sin selector (pedido de Juan)
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
     // La app de escritorio va en blanco, negro y grises
     if (window.tftApp) document.write('<link rel="stylesheet" href="css/gris.css">');
@@ -45,7 +46,7 @@
   <button class="btn icon" id="btnImport" title="Import: restore a backup (.json)" aria-label="Import backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/></svg></button>
   <input type="file" id="fileImport" accept=".json,application/json" hidden>
   <button class="btn update" id="btnUpdate" hidden></button>
-  <button class="btn" id="btnApp" title="App options: open with TFT, updates, quit" hidden>App</button>
+  <button class="btn" id="btnApp" title="Settings" aria-label="Settings" hidden></button>
   <button class="btn" id="btnOverlay" title="Show the in-game overlay with the comp you chose (Ctrl+Shift+O)" hidden>Start match</button>
   <div class="theme-switch" id="themeSwitch" role="radiogroup" aria-label="Theme">
     <button type="button" data-t="light" role="radio" title="Light theme" aria-label="Light"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg></button>
@@ -189,14 +190,15 @@
   // Botón del overlay: solo aparece en la app de escritorio (carpeta desktop)
   if (window.tftApp) { var bo = document.getElementById('btnOverlay'); bo.hidden = false; bo.addEventListener('click', function () { window.tftApp.match(); });
     window.tftApp.onMatch(function (on) { bo.textContent = on ? 'End match' : 'Start match'; bo.classList.toggle('update', on); });
-    var ba = document.getElementById('btnApp'); ba.hidden = false; ba.addEventListener('click', function () { window.tftApp.menu(); });
+    var ba = document.getElementById('btnApp'); ba.hidden = false; // el engranaje: lo arma js/ajustes.js
     var bu = document.getElementById('btnUpdate'); bu.addEventListener('click', function () { window.tftApp.update(); });
     window.tftApp.onUpdate(function (st) {
       var txt = { available: 'Update to ' + st.version, downloading: 'Updating… ' + st.percent + '%', ready: 'Restart to update' }[st.status];
       bu.hidden = !txt; bu.textContent = txt || ''; bu.disabled = st.status === 'downloading';
     });
     window.prompt = window.tftApp.prompt; // la app no trae prompt(): lo pone ella
-    var cu = document.createElement('script'); cu.src = 'js/actualizar.js'; document.body.appendChild(cu); } // cartel de versión nueva
+    // cartel de versión nueva, pantalla de ajustes y perfil
+    ['js/actualizar.js', 'js/ajustes.js', 'js/perfil.js'].forEach(function (s) { var cu = document.createElement('script'); cu.async = false; cu.src = s; document.body.appendChild(cu); }); }
 </script>
 <script>
   // Service worker: deja usar la página sin conexión y la hace instalable.

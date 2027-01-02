@@ -2,7 +2,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('tftApp', {
   match: () => ipcRenderer.send('overlay', 'match'), // iniciar o terminar la partida
   onMatch: fn => ipcRenderer.on('match', (e, on) => fn(!!on)),
-  menu: () => ipcRenderer.send('overlay', 'menu'),
+  // pantalla de ajustes: pedir el estado, cambiar una opción y enterarse de los cambios
+  ready: () => ipcRenderer.send('ajustes-listo'),
+  set: (name, value) => ipcRenderer.send('ajuste', String(name), !!value),
+  onState: fn => ipcRenderer.on('estado', (e, st) => fn(st)),
   update: () => ipcRenderer.send('overlay', 'update'),
   onUpdate: fn => ipcRenderer.on('update', (e, st) => fn(st)),
   lock: () => ipcRenderer.send('overlay', 'lock'),
