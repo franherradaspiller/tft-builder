@@ -8,8 +8,8 @@
   color-scheme: dark;
 }
 :root[data-theme="light"] { --accent: #8a5606; }
-:root[data-theme="light"] :is(.btn.on, .btn.update, .seg button[aria-checked="true"], .theme-switch button[aria-checked="true"], .toast, .trend.new) { color: #fff; }
-.vtab.active { background: var(--accent); border-color: var(--accent); } :root[data-theme="light"] .vtab.active { color: #fff; }
+:root[data-theme="light"] :is(.btn.on, .btn.update, .seg button[aria-checked="true"], .theme-switch button[aria-checked="true"], .toast, .trend.new, .vtab.active) { background: #efc53a; border-color: #efc53a; color: #111; }
+.vtab.active { background: var(--accent); border-color: var(--accent); } 
 .brand .logo, .ticon, .trait-circ, .emb-slot img, .emb-opt img { filter: grayscale(1); }
 .btn.update { color: #0c0c0c; }
 .trend.up { background: #e0e0e0; } .trend.down { background: #4a4a4a; } .trend.xt { background: #9a9a9a; }

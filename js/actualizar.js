@@ -17,7 +17,7 @@
 .upd-act{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .upd-act button{min-height:36px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:none;color:var(--text);font:600 14px system-ui,"Segoe UI",sans-serif;cursor:pointer}
 .upd-act button:hover{border-color:var(--accent)}.upd-act button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.upd-act .go{background:var(--accent);border-color:var(--accent);color:var(--bg)}`;
+.upd-act .go{background:var(--accent);border-color:var(--accent);color:var(--bg)}:root[data-theme="light"] .upd-act .go{background:#efc53a;border-color:#efc53a;color:#111}`;
   const st = document.createElement('style'); st.textContent = css; document.head.append(st);
   const HEX = 'M50 4l40 23v46L50 96 10 73V27z';
   const box = document.createElement('section');
