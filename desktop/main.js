@@ -257,7 +257,7 @@ app.whenReady().then(async () => {
   // con internet lenta no se espera: se abre con las últimas comps guardadas
   await Promise.race([updateComps(), new Promise(ok => setTimeout(ok, 2500))]);
   try {
-    tray = new Tray(nativeImage.createFromPath(path.join(SITIO, 'icons/icon-192.png')).resize({ width: 16, height: 16 }));
+    tray = new Tray(nativeImage.createFromPath(path.join(SITIO, 'icons/icon-192.png')).resize({ width: 16, height: 16, quality: 'best' }));
     tray.setToolTip('TFT Builder');
     tray.on('click', showBuilder);
   } catch { /* sin bandeja */ }

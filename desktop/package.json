@@ -1,7 +1,7 @@
 {
   "name": "tft-builder-overlay",
   "productName": "TFT Builder",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "TFT Builder with an overlay that keeps your comp on top of the game",
   "author": "TFT Builder",
   "private": true,
