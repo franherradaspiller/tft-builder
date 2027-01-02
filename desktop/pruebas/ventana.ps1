@@ -11,4 +11,4 @@ public class V {
 if ($que -eq 'activa') { $h = [V]::GetForegroundWindow(); $s = [Text.StringBuilder]::new(200); [void][V]::GetWindowText($h, $s, 200); "$h $s" }
 if ($que -eq 'clic') { [void][V]::SetCursorPos([int]$a, [int]$b); Start-Sleep -Milliseconds 100; [V]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [V]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
 if ($que -eq 'teclas') { Add-Type -AssemblyName System.Windows.Forms; [Windows.Forms.SendKeys]::SendWait($a) }
-if ($que -eq 'juego') { $w = New-Object -ComObject WScript.Shell; [void]$w.AppActivate('JuegoDePrueba') }
+if ($que -eq 'juego') { $w = New-Object -ComObject WScript.Shell; [void]$w.AppActivate($(if ($a) { [int]$a } else { 'JuegoDePrueba' })) }

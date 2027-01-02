@@ -12,14 +12,16 @@
   <header class="ov-head" id="ovHead">
     <button class="ov-name" id="ovName" title="Choose a comp" aria-expanded="false"></button>
     <div class="ov-grip" title="Drag to move" aria-hidden="true"></div>
-    <div class="ov-now" id="ovNow"><div class="ov-tabs" id="ovStages"></div><span id="ovGot" title="Click what you already have"></span></div>
+    <div class="ov-now" id="ovNow"><div class="ov-tabs" id="ovStages"></div><button class="ov-import" id="ovImport" title="Import this comp to TFT: copies its team code" hidden>Import</button><span id="ovGot" title="Click what you already have"></span></div>
     <div class="ov-tools" id="ovTools" hidden>
+    <button class="ov-btn" id="ovImport2" title="Import this comp to TFT: copies its team code" aria-label="Import this comp to TFT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
+    <button class="ov-btn" id="ovParts" title="Items: mark what you have and see what is missing" aria-label="Items you have"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg></button>
     <button class="ov-btn" id="ovReset" title="Clear all the marks" aria-label="Clear all the marks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4M7 3v4h4"/></svg></button>
     <button class="ov-btn" id="ovSmaller" title="Smaller" aria-label="Smaller">A−</button>
     <button class="ov-btn" id="ovBigger" title="Bigger" aria-label="Bigger">A+</button>
     <button class="ov-btn" id="ovOpacity" title="Transparency" aria-label="Transparency">◐</button>
     </div>
-    <button class="ov-btn" id="ovMore" title="More: size, transparency, clear marks" aria-label="More options" aria-expanded="false">⋯</button>
+    <button class="ov-btn" id="ovMore" title="More: import to TFT, size, transparency, clear marks" aria-label="More options" aria-expanded="false">⋯</button>
     <button class="ov-btn" id="ovMini" title="Minimize to one line" aria-label="Minimize to one line">–</button>
     <button class="ov-btn" id="ovLock" title="Let clicks go through to the game (Ctrl+Shift+L to undo)" aria-label="Lock: clicks go through to the game"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
     <button class="ov-btn" id="ovClose" title="End match (Ctrl+Shift+O only hides it)" aria-label="End match">×</button>
@@ -30,8 +32,10 @@
   </div>
   <div class="ov-body" id="ovBody">
     <div class="ov-board" id="ovBoard"></div>
+    <div class="ov-note" id="ovNote" role="status" title="Click to close" hidden></div>
   </div>
   <div class="ov-keys" id="ovKeys" hidden></div>
+  <button class="ov-need" id="ovNeed" title="What you still need. Click to mark the components you have" hidden></button>
   <section class="ov-menu" id="ovMenu" hidden>
     <header class="ov-head">
       <div class="ov-tabs" id="mTabs"></div><div class="ov-grip" aria-hidden="true"></div>
@@ -39,14 +43,21 @@
     </header>
     <div class="m-row"><b id="mSay"></b><input id="mFind" type="text" spellcheck="false" autocomplete="off"><div class="ov-tabs" id="mRarity"></div></div>
     <div class="m-main" id="mMain"></div>
+    <button class="m-all" id="mAll" aria-expanded="false" hidden><i>▸</i><span>All augments</span></button>
     <p class="m-foot" id="mFoot"></p>
+  </section>
+  <section class="ov-duo" id="ovDuo" hidden>
+    <header><b id="dSay"></b><button id="dChange" title="Choose another comp for your partner" aria-label="Choose another comp for your partner">×</button></header>
+    <div id="dMain"></div>
   </section>
   <nav class="ov-prog" id="ovProg" aria-label="Match progress" hidden>
     <time id="pTime" title="Match time">0:00</time>
-    <button class="ov-btn" id="pBack" title="Previous round" aria-label="Previous round">‹</button>
+    <button class="ov-btn" id="pBack" title="Previous round" aria-label="Previous round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="p-rounds" id="pRounds"></div>
-    <button class="ov-btn" id="pNext" title="Next round" aria-label="Next round">›</button>
+    <button class="ov-btn" id="pNext" title="Next round" aria-label="Next round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="ov-btn" id="pHold"></button>
     <button class="p-say" id="pSay"></button>
+    <span class="p-auto" id="pAuto" aria-hidden="true" hidden></span>
     <button class="ov-btn" id="pFind" title="Find an augment" aria-label="Find an augment"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
     <button class="p-duo" id="pDuo" title="Double Up: also stop when it is time to send something to your partner">Duo</button>
   </nav>
@@ -54,6 +65,7 @@
 <script src="data/set19.js"></script>
 <script src="data/augments19.js"></script>
 <script src="data/unlocks19.js"></script>
+<script src="data/planner19.js"></script>
 <script src="data/comps19.js"></script>
 <script src="js/overlay.js"></script>
 </body>

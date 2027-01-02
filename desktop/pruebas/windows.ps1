@@ -43,11 +43,21 @@ Start-Sleep 2
 Start-Process $exe
 Start-Sleep 8
 Espero 'builder' 'abre el builder, sin el overlay'
-Copy-Item "$env:WINDIR\System32\PING.EXE" "$env:TEMP\TFTClient.exe"
-$tft = Start-Process "$env:TEMP\TFTClient.exe" '-n 300 127.0.0.1' -PassThru -WindowStyle Hidden
+# Juego de mentira: una ventana maximizada cuyo programa se llama TFTClient.exe
+Set-Content "$env:TEMP\juego.cs" 'using System.Windows.Forms; static class J { [System.STAThread] static void Main() { Application.Run(new Form { Text = "JuegoDePrueba", WindowState = FormWindowState.Maximized }); } }'
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\TFTClient.exe" /r:System.Windows.Forms.dll "$env:TEMP\juego.cs"
+Copy-Item "$env:TEMP\TFTClient.exe" "$env:TEMP\OtroPrograma.exe"
+function Juego { $p = Start-Process "$env:TEMP\TFTClient.exe" -PassThru; Start-Sleep 2; & "$PSScriptRoot\ventana.ps1" juego $p.Id; return $p }
+$tft = Juego
 Espero 'builder overlay+encima' 'al abrirse TFT aparece el overlay encima de todo'
 [void](Ver $true)
 Espero 'overlay+encima' 'al cerrar la ventana sigue en segundo plano'
+# Alt+Tab: con otro programa adelante el overlay no se ve, y vuelve con el juego
+$otro = Start-Process "$env:TEMP\OtroPrograma.exe" -PassThru; Start-Sleep 2; & "$PSScriptRoot\ventana.ps1" juego $otro.Id
+Espero 'nada visible' 'con otra ventana adelante el overlay se esconde'
+& "$PSScriptRoot\ventana.ps1" juego $tft.Id
+Espero 'overlay+encima' 'al volver al juego el overlay vuelve'
+$otro | Stop-Process -Force
 $tft | Stop-Process -Force
 Espero 'nada visible' 'al cerrarse TFT el overlay se va'
 Get-Process 'TFT Builder' | Stop-Process -Force
@@ -55,6 +65,13 @@ Start-Sleep 2
 $datos = "$env:APPDATA\TFT Builder"
 if (!(Test-Path "$datos\comps19.js")) { throw 'FALLA no bajó las comps del día' }
 Write-Host 'OK  bajó las comps del día'
+# Actualizar encima no toca el perfil
+Set-Content "$datos\perfil.json" '{"name":"Prueba","at":1}'
+Start-Process "$PSScriptRoot\..\dist\TFT-Builder-Setup.exe" '/S', '--updated' -Wait
+if ((Get-Content "$datos\perfil.json" -Raw) -notmatch 'Prueba') { throw 'FALLA al actualizar se perdió el perfil' }
+Write-Host 'OK  el perfil sigue después de actualizar'
+Get-Process 'TFT Builder' -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep 2
 Set-Content "$datos\ajustes.json" '{"abrirConTft":true}'
 Remove-Item $acceso
 Start-Process $exe '--hidden'
@@ -64,21 +81,19 @@ Acceso 'si falta el acceso del menú Inicio, la app lo recupera'
 $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (!($run.PSObject.Properties.Value -match 'TFT Builder.exe.*--hidden')) { throw 'FALLA no quedó para arrancar con Windows' }
 Write-Host 'OK  queda para arrancar con Windows'
-$tft = Start-Process "$env:TEMP\TFTClient.exe" '-n 300 127.0.0.1' -PassThru -WindowStyle Hidden
+$tft = Juego
 Espero 'overlay+encima' 'al abrirse TFT aparece el overlay'
 $tft | Stop-Process -Force
 Espero 'nada visible' 'al cerrarse TFT se esconde'
 Get-Process 'TFT Builder' | Stop-Process -Force
 Start-Sleep 2
-# Buscador: una ventana cualquiera hace de juego
+# Buscador
 Set-Content "$datos\ajustes.json" '{}'
-Set-Content "$env:TEMP\juego.ps1" 'Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.Text = "JuegoDePrueba"; $f.WindowState = "Maximized"; [void]$f.ShowDialog()'
-$juego = Start-Process pwsh "-NoProfile -WindowStyle Hidden -File $env:TEMP\juego.ps1" -PassThru
-$tft = Start-Process "$env:TEMP\TFTClient.exe" '-n 300 127.0.0.1' -PassThru -WindowStyle Hidden
+$tft = Juego
 Start-Process $exe '--hidden --remote-debugging-port=9333'
 Espero 'overlay+encima' 'overlay listo para probar el buscador'
 node "$PSScriptRoot\buscador.js"
 if ($LASTEXITCODE) { throw 'FALLA el buscador' }
 Espero 'overlay+encima overlay+encima overlay+encima' 'con la partida iniciada se ven las tres ventanas'
-$tft, $juego | Stop-Process -Force
+$tft | Stop-Process -Force
 Get-Process 'TFT Builder' | Stop-Process -Force

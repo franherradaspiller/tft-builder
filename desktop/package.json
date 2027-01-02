@@ -1,15 +1,16 @@
 {
   "name": "tft-builder-overlay",
   "productName": "TFT Builder",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "TFT Builder with an overlay that keeps your comp on top of the game",
   "author": "TFT Builder",
   "private": true,
   "main": "main.js",
   "scripts": {
     "sitio": "node copiar-sitio.js",
-    "start": "npm run sitio && electron .",
-    "build": "npm run sitio && electron-builder --win nsis --x64 --publish never"
+    "ayudante": "node armar-ayudante.js",
+    "start": "npm run sitio && npm run ayudante && electron .",
+    "build": "npm run sitio && npm run ayudante && electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -20,8 +21,12 @@
     "files": [
       "*.js",
       "!copiar-sitio.js",
+      "!armar-ayudante.js",
       "prompt.html",
       "sitio/**/*"
+    ],
+    "extraResources": [
+      "adelante.exe"
     ],
     "win": {
       "icon": "sitio/icons/app-512.png",

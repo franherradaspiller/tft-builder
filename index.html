@@ -189,7 +189,7 @@
 <script>
   // Botón del overlay: solo aparece en la app de escritorio (carpeta desktop)
   if (window.tftApp) { var bo = document.getElementById('btnOverlay'); bo.hidden = false; bo.addEventListener('click', function () { window.tftApp.match(); });
-    window.tftApp.onMatch(function (on) { bo.textContent = on ? 'End match' : 'Start match'; bo.classList.toggle('update', on); });
+    window.tftApp.onMatch(function (on) { bo.textContent = on ? 'End match' : 'Start match'; bo.classList.toggle('update', on); bo.title = on ? 'The overlay shows only while your TFT match is in front' : 'Start the in-game overlay with the comp you chose (Ctrl+Shift+O)'; });
     var ba = document.getElementById('btnApp'); ba.hidden = false; // el engranaje: lo arma js/ajustes.js
     var bu = document.getElementById('btnUpdate'); bu.addEventListener('click', function () { window.tftApp.update(); });
     window.tftApp.onUpdate(function (st) {

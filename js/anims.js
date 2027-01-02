@@ -14,15 +14,6 @@
   // ---- Efectos ----
   const tap = e => A(e, [{ scale: 1 }, { scale: .84, offset: .35 }, { scale: 1 }], 320, { easing: SPR });
   const hover = e => A(e.querySelector('.hexi, .pic, .champ-circ') || e, [{ translate: '0 0' }, { translate: '0 -7px', offset: .4 }, { translate: '0 0' }], 380, { easing: SPR });
-  // El marco de la solapa viaja de la vieja a la nueva
-  function slide(from, el) {
-    if (!from || !el || calm.matches) return;
-    const to = el.getBoundingClientRect();
-    if (!to.width || !from.width || (Math.abs(to.left - from.left) < 1 && Math.abs(to.top - from.top) < 1)) return;
-    const n = document.createElement('div'), b = r => ({ left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
-    n.className = 'fx'; n.style.cssText = `border:2px solid var(--accent);border-radius:${getComputedStyle(el).borderRadius}`; Object.assign(n.style, b(to)); document.body.append(n);
-    A(n, [b(from), b(to)], 400, { easing: SPR }).then(() => A(n, [{ opacity: 1 }, { opacity: 0 }], 160)).then(() => n.remove());
-  }
   function rows(list) {
     const it = list.filter(seen), step = Math.min(35, 420 / (it.length || 1));
     it.forEach((e, i) => A(e, [{ transform: 'translateY(-14px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], 340, { delay: i * step, easing: SPR }));
@@ -91,11 +82,11 @@
   }
 
   // ---- Qué se tocó y qué cambió ----
-  // [parte, qué se toca, cuál queda activa, qué lista entra]
-  const KINDS = [['list', '#listTabs .tab', '#listTabs .active', '#tierlist .comp-chip, #tierlist .emb-opt, #tierlist .vtab'], ['tier', '.vtab', '.vtab.active', '.tier-body .comp-chip'],
-    ['site', '.site-bar .site-pill', '.site-bar .on', '.tier-body .comp-chip'], ['comp', '.comp-chip:not(.new-comp), .version-bar button'], ['stage', '#stageTabs .tab', '#stageTabs .active'],
-    ['cost', '#costTabs .tab, #unlockFilter button', '#costTabs .active', '#pool .champ'], ['aug', '#augTabs .tab', '#augTabs .active', '.aug-list .aug-item'],
-    ['item', '#itemTabs .tab', '#itemTabs .active', '#items img'], ['tray', '.tray']];
+  // [parte, qué se toca, qué lista entra]
+  const KINDS = [['list', '#listTabs .tab', '#tierlist .comp-chip, #tierlist .emb-opt, #tierlist .vtab'], ['tier', '.vtab', '.tier-body .comp-chip'],
+    ['site', '.site-bar .site-pill', '.tier-body .comp-chip'], ['comp', '.comp-chip:not(.new-comp), .version-bar button'], ['stage', '#stageTabs .tab'],
+    ['cost', '#costTabs .tab, #unlockFilter button', '#pool .champ'], ['aug', '#augTabs .tab', '.aug-list .aug-item'],
+    ['item', '#itemTabs .tab', '#items img'], ['tray', '.tray']];
   const info = c => ({ c, id: c.querySelector('.uname')?.textContent || '', stars: (c.querySelector('.stars')?.textContent || '').length, n: c.querySelectorAll('.uitems img').length });
   function before(e) {
     const t = e.target, click = e.type === 'click'; if (!(t instanceof Element) || passing) return;
@@ -104,14 +95,13 @@
       if (b && document.startViewTransition && !calm.matches) { e.stopImmediatePropagation(); e.preventDefault(); tap(b); theme(b); return; }
       const im = t.closest('#items img'); if (im) lastItem = im.getBoundingClientRect();
     }
-    const [k, , act, list] = click && KINDS.find(x => t.closest(x[1])) || [];
+    const [k, , list] = click && KINDS.find(x => t.closest(x[1])) || [];
     const btn = click ? t.closest('button, .comp-chip, .champ, #items img') : null;
     const sel = btn && (btn.id ? '#' + btn.id : btn.tagName + (btn.classList[0] ? '.' + btn.classList[0] : '')), ix = sel && $$(sel).indexOf(btn);
-    const old = cells().map(info), from = act && $(act)?.getBoundingClientRect();
+    const old = cells().map(info);
     requestAnimationFrame(() => {
       const el = btn && (btn.isConnected ? btn : $$(sel)[ix]); if (el && seen(el)) tap(el);
       if (k === 'tray') return tray(btn);
-      if (from) slide(from, $(act));
       if (list) rows($$(list));
       const now = cells().map(info); if (!old[0] || !now[0] || old[0].c === now[0].c) return;
       if (k === 'comp' || k === 'stage') { boardIn(); infoIn(); return; }

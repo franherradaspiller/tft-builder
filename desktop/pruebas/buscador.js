@@ -17,6 +17,8 @@ const ok = (c, t) => { if (!c) throw new Error('FALLA ' + t); console.log('OK  '
   await tab("document.querySelector('#ovComps button').click()"); await S(1000);
   await prog("for (let i = 0; i < 4; i++) document.getElementById('pNext').click()"); await S(1200);
   ok(await tab("!document.getElementById('ovMenu').hidden"), 'en 2-1 se abre el menú de aumentos');
+  ok(await tab("document.getElementById('mFind').hidden"), 'los demás aumentos arrancan plegados');
+  await tab("document.getElementById('mAll').click()"); await S(400);
   ps('juego'); await S(800);
   const game = ps('activa'); console.log('    ventana del juego:', game);
   const [x, y] = JSON.parse(await tab("(() => { const r = document.getElementById('mFind').getBoundingClientRect(); return JSON.stringify([screenX + r.x + r.width / 2, screenY + r.y + r.height / 2].map(v => Math.round(v * devicePixelRatio))); })()"));

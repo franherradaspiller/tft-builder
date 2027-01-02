@@ -1139,14 +1139,27 @@
     && [null, 'S', 'A', 'B', 'C'].includes(c.situationalTier ?? null)
     && Array.isArray(c.units) && c.units.every(okUnit) && (!c.early || (Array.isArray(c.early) && c.early.every(okUnit)));
   // Perfil de la app de Windows (js/perfil.js). En la página no existe y el respaldo queda como siempre.
-  const PROFILE_STORE = 'tftb.perfil.v1';
+  const PROFILE_STORE = 'tftb.perfil.v1'; // donde lo guardaba la 1.12: se lee una vez y pasa al archivo de la app
   const cleanProfile = p => {
     const t = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
     const o = { name: t(p?.name, 24), riot: t(p?.riot, 24), server: t(p?.server, 4), champ: champById[p?.champ] ? p.champ : '' };
-    return Object.values(o).some(Boolean) ? o : null;
+    return Object.values(o).some(Boolean) ? { ...o, at: Number.isFinite(p.at) ? p.at : 0 } : null; // at: cuándo se guardó
   };
-  const loadProfile = () => { try { return window.tftApp ? cleanProfile(JSON.parse(localStorage.getItem(PROFILE_STORE))) : null; } catch { return null; } };
-  const saveProfile = p => { try { localStorage.setItem(PROFILE_STORE, JSON.stringify(p)); } catch { toast('Could not save your profile'); } };
+  const saveProfile = p => { // devuelve la hora en que quedó guardado, o 0 si no se pudo
+    const at = Date.now();
+    if (window.tftApp.saveProfile(JSON.stringify({ ...p, at }))) return at;
+    toast('Could not save your profile'); return 0;
+  };
+  const loadProfile = () => {
+    if (!window.tftApp) return null;
+    try {
+      const file = window.tftApp.profile();
+      if (file !== null) return cleanProfile(JSON.parse(file));
+      const old = cleanProfile(JSON.parse(localStorage.getItem(PROFILE_STORE)));
+      if (old) old.at = saveProfile(old);
+      return old;
+    } catch { return null; }
+  };
   if (window.tftApp) window.tftPerfil = { load: loadProfile, save: saveProfile, clean: cleanProfile, img: id => img.champ(id), comps: () => myComps };
   $('#btnExport').addEventListener('click', () => {
     const profile = loadProfile();

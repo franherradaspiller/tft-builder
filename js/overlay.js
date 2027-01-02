@@ -7,7 +7,7 @@
   const PAGES = window.TFT_COMPS && window.TFT_COMPS.comps.length ? window.TFT_COMPS : null;
   const SITES = (PAGES && PAGES.paginas) || {};
   const FIXED = PAGES ? PAGES.comps : window.TFT_DEFAULT_COMPS || [];
-  const PART = new URLSearchParams(location.search).get('p'), ITEMS = PART === 'items', PROG = PART === 'progreso', BOARD = !ITEMS && !PROG;
+  const PART = new URLSearchParams(location.search).get('p'), ITEMS = PART === 'items', PROG = PART === 'progreso', DUO = PART === 'duo', BOARD = !ITEMS && !PROG && !DUO;
   const app = window.tftApp || null;             // puente con la app (desktop/preload.js); en un navegador no está
   const CDN = 'https://cdn.metatft.com/file/metatft/';
   const TIERS = ['S', 'A', 'B', 'C', 'X'];
@@ -43,7 +43,7 @@
   const mine = () => { try { const m = JSON.parse(localStorage.getItem('tftb.set19.mine.v1')); return Array.isArray(m) ? m : []; } catch { return []; } };
   const unitsOf = (c, s) => ((c && (s === 'early' ? c.early : c.units)) || []).filter(u => champs[u.id]);
   // La app arranca sin comp: la de la vez pasada no se recuerda
-  if (app) { set('tft-overlay-comp', ''); set('tft-overlay-tengo', '[]'); }
+  if (app) { set('tft-overlay-comp', ''); set('tft-overlay-tengo', '[]'); set('tft-overlay-partes', '{}'); }
   let compId = get('tft-overlay-comp', '');
   let stage = get('tft-overlay-etapa', 'late'), site = get('tft-overlay-pagina', 'all'), listOpen = false;
   if (BOARD) set('tft-overlay-mini', '');
@@ -105,7 +105,16 @@
   let got;
   const loadGot = () => { try { got = new Set(JSON.parse(get('tft-overlay-tengo', '[]'))); } catch { got = new Set(); } };
   loadGot();
-  const saveGot = () => set('tft-overlay-tengo', JSON.stringify([...got]));
+  const touch = () => set('tft-overlay-marca', Date.now()); // última vez que marcó algo
+  const saveGot = () => { set('tft-overlay-tengo', JSON.stringify([...got])); touch(); };
+  // Componentes sueltos que el jugador dice tener: { id: cantidad }
+  const parts = () => { try { const p = JSON.parse(get('tft-overlay-partes', '{}')); return p && typeof p === 'object' ? p : {}; } catch { return {}; } };
+  const saveParts = p => { set('tft-overlay-partes', JSON.stringify(p)); touch(); };
+  // Al tildar un ítem armado se descuentan los componentes que usó
+  function usePieces(id) {
+    const from = items[id.split(':')[2]]?.from; if (!from) return;
+    const p = parts(); from.forEach(x => { if (p[x]) p[x]--; }); saveParts(p);
+  }
   function check() {
     const b = el('div', 'ck'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 13l5 5L19 7"/></svg>';
     return b;
@@ -116,13 +125,13 @@
     if (on) node.append(check());
     node.tabIndex = 0; node.setAttribute('role', 'checkbox'); node.setAttribute('aria-checked', String(on)); node.setAttribute('aria-label', name);
     node.title = name + (on ? ' — got it (click to undo)' : ' — click when you get it');
-    const flip = () => { const before = new Set(got); if (on) got.delete(id); else got.add(id); saveGot(); render(); drawMarks(before); };
+    const flip = () => { const before = new Set(got); if (on) got.delete(id); else { got.add(id); if (id.includes(':')) usePieces(id); } saveGot(); render(); drawMarks(before); };
     node.onclick = flip;
     node.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } };
     return node;
   }
 
-  function choose(id) { if (id !== compId) { got.clear(); saveGot(); } compId = id; set('tft-overlay-comp', id); setStage('late'); closeList(popIn); }
+  function choose(id) { $('ovNote').hidden = true; if (id !== compId) { got.clear(); saveGot(); } compId = id; set('tft-overlay-comp', id); setStage('late'); closeList(popIn); }
 
   function tabs(box, list, active, onPick) {
     const old = box.querySelector('.pill'), from = old && { left: old.style.left, width: old.style.width }, pill = el('span', 'pill');
@@ -157,7 +166,7 @@
   function renderBoard(units) {
     $('ovBoard').replaceChildren(...[0, 1, 2, 3].map(r => el('div', 'brow' + (r % 2 ? ' odd' : ''), ...[0, 1, 2, 3, 4, 5, 6].map(col => {
       const u = units.find(x => x.row === r && x.col === col);
-      const inner = el('i'), hex = el('div', 'hexi' + (u ? ' cost-' + champs[u.id].cost : ''), inner), cell = el('div', 'cell', hex);
+      const inner = el('i'), hex = el('div', 'hexi' + (u ? ' cost-' + champs[u.id].cost : ' free'), inner), cell = el('div', 'cell', hex);
       if (!u) return cell;
       inner.append(namedPic(u.id));
       tickable(cell, u.id, champs[u.id].name);
@@ -182,6 +191,9 @@
       ...u.items.filter(i => items[i]).slice(0, 3).map((i, n) => tickable(
         el('div', 'item', itemPic(i), (items[i].from || []).length ? el('span', '', ...items[i].from.map(itemPic)) : null),
         `${u.id}:${n}:${i}`, `${items[i].name} (${champs[u.id].name})`)))));
+    const list = needs(c, true).filter(o => o.left > 0), any = needs(c).length;
+    $('ovNeed').hidden = !any;
+    $('ovNeed').replaceChildren(list.length ? 'Need' : 'You have every component', ...list.slice(0, 6).map(o => { const s = el('span', '', itemPic(o.id), el('em', '', String(o.left))); s.title = `${items[o.id].name}: ${o.left} more`; return s; }));
     return order.length;
   }
 
@@ -189,7 +201,7 @@
   // Aumentos en 2-1, 3-2 y 4-2; carrusel en la 4 de cada etapa; en Double Up, la armería para mandarle algo
   // al compañero es en la 3 para uno y en la 6 para el otro, de la etapa 3 a la 7.
   const STAGES = 7, lastOf = s => (s === 1 ? 4 : 7), AUG_AT = ['2-1', '3-2', '4-2'];
-  const SAY = { aug: 'Pick an augment', car: 'Carousel', duo: 'Send to partner' }, TAB = { aug: 'Augments', car: 'Carousel', duo: 'Send' };
+  const SAY = { aug: 'Pick an augment', car: 'Carousel', duo: 'Send to partner' }, TAB = { aug: 'Augments', car: 'Carousel', parts: 'Items', duo: 'Send' };
   const GLYPH = {
     aug: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>', car: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>',
     duo: '<path d="M4 12h14M12 6l6 6-6 6"/>', pve: '<path d="M6 6l12 12M18 6L6 18"/>', pvp: '<circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
@@ -203,7 +215,47 @@
     return `${s}-${n}`;
   };
   function setMoment(m) { moment = m; set('tft-overlay-menu', m); }
-  function goTo(id) { round = id; set('tft-overlay-ronda', id); setMoment(stopAt(id)); render(); }
+  // Cada ronda empieza a contar cuando se llega a ella; si pasó sola, desde cuando tendría que haber empezado
+  function goTo(id, at = Date.now()) { round = id; roundAt = at; autoAt = 0; set('tft-overlay-ronda', id); setMoment(stopAt(id) || (moment === 'parts' ? 'parts' : '')); render(); tickRound(); }
+
+  // ---- Pasa de ronda sola. La app no ve el juego: cuenta el tiempo que suele durar cada ronda (elegir y pelear juntos).
+  // Una ronda común dura alrededor de un minuto (62 s de mediana en 110.000 partidas, tftsense.gg, menos 2 s que sacó el parche 18.4).
+  // Elegir aumento da 43 s en 2-1 y 58 s en 3-2 y 4-2 (wiki de LoL) más la pelea. Etapa 1 y carrusel son estimados.
+  // En Double Up las rondas de envío dan unos 46 s para elegir en lugar de 30. En una partida de Juan, 3-6 empezó a los 15:26; con estas cuentas da 15:30.
+  // Cuando el jugador la pasa a mano, esa duración corrige la estimación.
+  const LENGTH = { first: 45, aug1: 75, aug: 90, car: 45, duo: 75, round: 60 }, GRACE = 6, WARN = 8;
+  const lengthKey = id => (id[0] === '1' ? 'first' : id === '2-1' ? 'aug1' : AUG_AT.includes(id) ? 'aug' : id.endsWith('-4') ? 'car' : stopAt(id) === 'duo' ? 'duo' : 'round');
+  const learned = () => { try { return JSON.parse(get('tft-overlay-duracion', '{}')) || {}; } catch { return {}; } };
+  const lengthOf = id => { const k = lengthKey(id), v = +learned()[k]; return v > 0 ? Math.min(LENGTH[k] * 1.5, Math.max(LENGTH[k] * .6, v)) : LENGTH[k]; };
+  let roundAt = Date.now(), autoAt = 0, held = !!get('tft-overlay-freno', ''); // held: el jugador frenó el avance automático
+  function renderHold() {
+    const b = $('pHold'); b.setAttribute('aria-pressed', String(held));
+    b.title = held ? 'Automatic rounds are off. Click to turn them on' : 'Rounds move by themselves. Click to stop that'; b.setAttribute('aria-label', b.title);
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${held ? 'M8 5l11 7-11 7z' : 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z'}"/></svg>`;
+  }
+  function toggleHold() {
+    held = !held; set('tft-overlay-freno', held ? '1' : '');
+    if (!held) roundAt = Math.max(roundAt, Date.now() - (lengthOf(round) + GRACE - 20) * 1000); // al soltarlo no salta enseguida: da al menos 20 s
+    renderProg(); tickRound();
+  }
+  function byHand(d) {
+    const from = round, k = lengthKey(from), took = (Date.now() - roundAt) / 1000, to = step(from, d);
+    if (to === from) return;
+    if (d > 0 && took > LENGTH[k] * .6 && took < LENGTH[k] * 1.5) set('tft-overlay-duracion', JSON.stringify({ ...learned(), [k]: Math.round(lengthOf(from) * .6 + took * .4) }));
+    const back = d < 0 && autoAt && Date.now() - autoAt < 20000; // pasó sola antes de tiempo: vuelve y espera 20 s más
+    goTo(to, back ? Date.now() - (lengthOf(to) + GRACE - 20) * 1000 : undefined);
+  }
+  function tickRound() {
+    if (!PROG) return;
+    const end = step(round, 1) === round, left = lengthOf(round) + GRACE - (Date.now() - roundAt) / 1000, soon = playing && !held && !end && left <= WARN;
+    $('pAuto').hidden = !soon;
+    if (soon && left <= 0) { const at = roundAt + lengthOf(round) * 1000, late = Date.now() - at > 30000; goTo(step(round, 1), late ? undefined : at); autoAt = Date.now(); return; }
+    if (soon) {
+      $('pAuto').style.transform = `scaleX(${Math.max(0, left / WARN)})`;
+      $('pSay').textContent = `${step(round, 1)} in ${Math.ceil(left)} s · Wait`; $('pSay').title = 'Moving to the next round by itself. Click to wait 20 seconds more';
+      $('pSay').classList.add('soon'); $('pSay').onclick = () => { roundAt += (20 - left) * 1000; renderProg(); tickRound(); };
+    } else if ($('pSay').classList.contains('soon')) renderProg();
+  }
   const glyph = k => { const b = el('span'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[k]}</svg>`; return b.firstChild; };
   const clock = () => { const t = Math.max(0, Math.floor((Date.now() - since) / 1000)); $('pTime').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
   function renderProg() {
@@ -219,16 +271,17 @@
     let next = round; while (!stopAt(next)) { const to = step(next, 1); if (to === next) break; next = to; }
     const k = stopAt(next), now = next === round;
     $('pSay').textContent = !k ? '' : now ? SAY[k] : `${next} ${{ aug: 'Augment', car: 'Carousel', duo: 'Send' }[k]}`;
-    $('pSay').classList.toggle('now', now && !!k); $('pSay').title = now ? 'Open its menu again' : 'Go to that round';
+    $('pSay').classList.remove('soon'); $('pSay').classList.toggle('now', now && !!k); $('pSay').title = now ? 'Open its menu again' : 'Go to that round';
     $('pSay').onclick = () => k && goTo(next);
     $('pBack').disabled = round === '1-1'; $('pNext').disabled = step(round, 1) === round;
-    $('pDuo').setAttribute('aria-pressed', String(duo)); clock();
+    $('pDuo').setAttribute('aria-pressed', String(duo)); renderHold(); clock();
   }
 
   // ---- Menús del momento. Recomendaciones fijas de la comp elegida, las mismas que se ven antes de la partida.
   const AUG = window.TFT_AUGMENTS || { augments: {}, comps: {} };
   const traitOf = byId(D.traits);
   let find1 = '', rarity = 'all', partner = get('tft-overlay-socio', ''), choosing = false;
+  let allAug = false; // «All augments» desplegado
   const picked = () => { try { return JSON.parse(get('tft-overlay-aumentos', '[]')); } catch { return []; } };
   const lateUnits = c => (unitsOf(c, 'late').length ? unitsOf(c, 'late') : unitsOf(c, 'early'));
   // Las comps de MetaTFT no traen guía de aumentos: se usa la de la comp más parecida que sí la tiene
@@ -257,25 +310,32 @@
     }).sort((x, y) => x.key[0] - y.key[0] || x.key[1] - y.key[1] || x.a.name.localeCompare(y.a.name));
   }
   // Componentes que más pide la comp: primero los de los campeones clave, en el orden de sus ítems
-  function needs(c) {
-    const out = {};
-    keyUnits(c, lateUnits(c)).forEach((u, n) => u.items.forEach((i, m) => (items[i]?.from || []).forEach(p => {
+  // Con left, sin contar los ítems ya armados; «left» de cada uno es lo que falta después de restar los sueltos que tiene.
+  function needs(c, left = false) {
+    const out = {}, done = {}, have = parts();
+    if (left) got.forEach(k => { const i = k.split(':')[2]; if (i) done[i] = (done[i] || 0) + 1; });
+    keyUnits(c, lateUnits(c)).forEach((u, n) => u.items.filter(i => items[i]).slice(0, 3).forEach((i, m) => (done[i] > 0 && done[i]-- ? [] : items[i].from || []).forEach(p => {
       const o = out[p] = out[p] || { id: p, score: 0, count: 0, who: [] };
       o.score += 9 - n * 3 - m; o.count++; if (!o.who.includes(champs[u.id].name)) o.who.push(champs[u.id].name);
     })));
+    Object.values(out).forEach(o => { o.have = have[o.id] || 0; o.left = Math.max(0, o.count - o.have); });
     return Object.values(out).sort((a, b) => b.score - a.score);
   }
   const face = u => { const f = el('div', 'foto cost-' + champs[u.id].cost, namedPic(u.id)); f.title = champs[u.id].name; return f; };
   const fold = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9+ ]/g, '');
   function augRows(c) {
-    const q = fold(find1.trim()), mineA = picked();
+    if (!allAug) return guideRows(c);
+    const q = fold(find1.trim());
     const rows = augOrder(c).filter(x => (rarity === 'all' || x.a.rarity === rarity) && (!q || fold(x.a.name).includes(q)));
-    const tell = x => { $('mFoot').textContent = x ? `${x.a.name}: ${x.a.desc || ''}` : ''; $('mFoot').title = x ? x.a.desc || '' : ''; };
+    return rows.length ? augButtons(rows.slice(0, q ? 60 : 40), true) : [el('div', 'empty', 'No augments with that name.')];
+  }
+  function augButtons(rows, why) {
+    const mineA = picked(), tell = x => { $('mFoot').textContent = x ? `${x.a.name}: ${x.a.desc || ''}` : ''; $('mFoot').title = x ? x.a.desc || '' : ''; };
     tell(rows[0]);
-    return rows.length ? rows.slice(0, q ? 60 : 40).map(x => {
+    return rows.map(x => {
       const i = pic(`img/augments/${x.id.replace(/[^\w-]/g, '_')}.svg`, '', `${CDN}augments/${encodeURIComponent(x.a.img)}.png`);
       const on = mineA.includes(x.id), b = el('button', 'aug' + (x.rec ? ' rec' : '') + (on ? ' on' : ''), i, el('b', '', x.a.name),
-        el('small', '', on ? 'Yours' : x.guide ? (x.like ? `From ${x.like.name}` : 'Recommended') : x.t ? traitOf[x.t].name : ''), el('span', 'tier', x.a.tier || '–'));
+        why ? el('small', '', on ? 'Yours' : x.guide ? (x.like ? `From ${x.like.name}` : 'Recommended') : x.t ? traitOf[x.t].name : '') : null, el('span', 'tier', x.a.tier || '–'));
       b.onmouseenter = b.onfocus = () => tell(x);
       b.title = on ? 'Click to unmark it' : 'Click when you take it';
       b.onclick = () => {
@@ -283,14 +343,36 @@
         fillMenu(); if (!on) wait(450).then(() => { if (moment === 'aug') closeMenu(); });
       };
       return b;
-    }) : [el('div', 'empty', 'No augments with that name.')];
+    });
+  }
+  // Cerrado: solo los de la guía de la comp elegida (o de la más parecida, si la suya no trae)
+  function guideRows(c) {
+    const { list, like } = guideOf(c), ids = list.filter(id => AUG.augments[id]);
+    $('mSay').textContent = !c ? 'Augments' : like ? `From a similar comp: ${like.name}` : `For ${c.name}`; $('mSay').title = $('mSay').textContent;
+    $('mFoot').textContent = $('mFoot').title = '';
+    if (!ids.length) return [el('div', 'empty', c ? 'This comp has no augment guide.' : 'Choose a comp on the board to see its augments.')];
+    const byRec = Object.fromEntries(augOrder(c).map(x => [x.id, x]));
+    return [el('div', 'aug-grid', ...augButtons(ids.map(id => byRec[id]), false))];
   }
   function carRows(c) {
-    const list = c ? needs(c).slice(0, 6) : [];
+    const all6 = c ? needs(c, true).filter(o => o.left > 0) : [], list = all6.slice(0, 6);
     $('mFoot').textContent = list.length ? 'Ordered by what your main champions need first. If a champion of your comp carries one of these, take that one.' : '';
-    if (!list.length) return [el('div', 'empty', c ? 'This comp has no items set.' : 'Choose a comp on the board to see what to take.')];
+    if (!list.length) return [el('div', 'empty', c ? (needs(c).length ? 'You have every component this comp needs.' : 'This comp has no items set.') : 'Choose a comp on the board to see what to take.')];
     return [el('div', 'comp-grid', ...list.map((o, n) => el('div', 'part' + (n ? '' : ' first'), itemPic(o.id),
-      el('div', '', el('b', '', `${n + 1}. ${items[o.id].name}`), el('small', '', `×${o.count} for ${o.who[0]}`)))))];
+      el('div', '', el('b', '', `${n + 1}. ${items[o.id].name}`), el('small', '', `×${o.left} for ${o.who[0]}`)))))];
+  }
+  // Cuántos componentes hay de los que pide la comp. Los ítems armados se tildan en la ventanita de la izquierda.
+  function partRows(c) {
+    const list = c ? needs(c, true) : [];
+    $('mFoot').textContent = list.length ? 'Click a component when you get it. Finished items: tick them on the left and their components stop counting.' : '';
+    if (!list.length) return [el('div', 'empty', c ? (needs(c).length ? 'All the items of this comp are done.' : 'This comp has no items set.') : 'Choose a comp on the board first.')];
+    return [el('div', 'have-grid', ...list.slice(0, 12).map(o => {
+      const add = d => { const p = parts(); p[o.id] = Math.min(9, Math.max(0, (p[o.id] || 0) + d)); saveParts(p); fillMenu(); };
+      const plus = el('button', 'plus', itemPic(o.id), el('b', '', `${o.have}/${o.count}`)), less = el('button', 'less', '−');
+      plus.title = `${items[o.id].name}: you have ${o.have}, the comp asks for ${o.count}`; plus.setAttribute('aria-label', plus.title); plus.onclick = () => add(1);
+      less.title = 'One less'; less.setAttribute('aria-label', `One ${items[o.id].name} less`); less.disabled = !o.have; less.onclick = () => add(-1);
+      return el('div', 'have' + (o.left ? '' : ' full'), plus, less);
+    }))];
   }
   function duoRows(c) {
     const p = find(partner);
@@ -312,39 +394,105 @@
     return [el('div', 'm-line', el('small', '', 'Champions'), ...give.map(face)), el('div', 'm-line', el('small', '', 'Components'), ...needs(p).slice(0, 7).map(o => itemPic(o.id)))];
   }
   function fillMenu() {
-    const c = find(compId), p = find(partner), ask = moment === 'duo' && (!p || choosing), typed = moment === 'aug' || ask;
-    $('mFind').hidden = !typed; $('mSay').hidden = typed; $('mRarity').hidden = moment !== 'aug';
+    const c = find(compId), p = find(partner), ask = moment === 'duo' && (!p || choosing), typed = (moment === 'aug' && allAug) || ask;
+    $('mFind').hidden = !typed; $('mSay').hidden = typed; $('mRarity').hidden = !(moment === 'aug' && allAug);
+    $('mAll').hidden = moment !== 'aug'; $('mAll').setAttribute('aria-expanded', String(allAug)); $('mMain').classList.toggle('short', moment === 'aug');
     $('mFind').placeholder = ask ? "Your partner's comp…" : 'Find an augment…'; if ($('mFind').value !== find1) $('mFind').value = find1;
-    $('mSay').textContent = moment === 'car' ? 'Take the first one you can reach' : p ? `Send: ${p.name}` : '';
+    $('mSay').textContent = moment === 'car' ? 'Take the first one you can reach' : moment === 'parts' ? 'Components you have / the comp asks for' : p ? `Send: ${p.name}` : '';
     const change = $('mChange'); if (change) change.remove();
     if (moment === 'duo' && !ask) { const b = el('button', 'm-change', 'Change'); b.id = 'mChange'; b.onclick = () => { choosing = true; fillMenu(); }; $('mSay').after(b); }
-    $('mMain').replaceChildren(...{ aug: augRows, car: carRows, duo: duoRows }[moment](c));
+    $('mMain').replaceChildren(...{ aug: augRows, car: carRows, parts: partRows, duo: duoRows }[moment](c));
   }
   function renderMenu() {
-    tabs($('mTabs'), ['aug', 'car', ...(duo || moment === 'duo' ? ['duo'] : [])].map(k => [k, TAB[k]]), moment, k => { openMenu(k); });
-    if (moment === 'aug') tabs($('mRarity'), [['all', 'All'], ['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prism.']], rarity, k => { rarity = k; renderMenu(); $('mMain').scrollTop = 0; });
+    tabs($('mTabs'), ['aug', 'car', 'parts', ...(duo || moment === 'duo' ? ['duo'] : [])].map(k => [k, TAB[k]]), moment, k => { openMenu(k); });
+    if (moment === 'aug' && allAug) { $('mRarity').hidden = false; tabs($('mRarity'), [['all', 'All'], ['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prism.']], rarity, k => { rarity = k; renderMenu(); $('mMain').scrollTop = 0; }); }
     fillMenu();
   }
-  function openMenu(k) { find1 = ''; choosing = false; setMoment(k); render(); $('mMain').scrollTop = 0; }
+  // ---- Double Up: ventanita al lado de la catapulta. Primero se elige la comp del compañero (una fila de fotos por comp)
+  // y después quedan solo sus campeones, los principales adelante. La elige el jugador: no sale del juego.
+  function partnerUnits(p) {
+    const key = keyUnits(p, lateUnits(p)).map(u => u.id), at = u => (key.includes(u.id) ? key.indexOf(u.id) : 9);
+    return lateUnits(p).filter((u, i, a) => a.findIndex(x => x.id === u.id) === i).sort((a, b) => at(a) - at(b) || champs[b.id].cost - champs[a.id].cost);
+  }
+  function setPartner(id) { partner = id; set('tft-overlay-socio', id); render(); }
+  function renderDuo() {
+    const p = find(partner);
+    $('dSay').textContent = p ? p.name : "Partner's comp"; $('dSay').title = p ? p.name : ''; $('dChange').hidden = !p;
+    if (p) return $('dMain').replaceChildren(el('div', 'd-units', ...partnerUnits(p).map(face)));
+    const seen = new Set(), rows = [...mine(), ...FIXED].filter(x => {
+      const k = lateUnits(x).map(u => u.id).sort().join(); // la misma comp en dos páginas va una sola vez
+      return k && !seen.has(k) && seen.add(k);
+    }).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).map(x => {
+      const b = el('button', 'd-row', el('span', 'tier', x.tier || '–'), ...partnerUnits(x).slice(0, 4).map(u => { const f = face(u); f.title = ''; f.querySelectorAll('img').forEach(i => { i.title = ''; i.loading = 'lazy'; }); return f; }));
+      b.title = x.name; b.setAttribute('aria-label', x.name); b.onclick = () => setPartner(x.id);
+      return b;
+    });
+    $('dMain').replaceChildren(el('div', 'd-list', ...rows));
+  }
+
+  function openMenu(k) { allAug = false; find1 = ''; choosing = false; setMoment(k); render(); $('mMain').scrollTop = 0; }
   const typing = on => app && app.typing && app.typing(on); // en la app, mientras se escribe la ventana toma el teclado
   function closeMenu() { typing(false); setMoment(''); grow(render); anim($('ovBody'), [{ opacity: 0 }, { opacity: 1 }], 160); }
+
+  // ---- Import: el código de equipo que entiende el Team Planner de TFT (el mismo formato que «Copy TFT code» en js/app.js).
+  // Lleva solo campeones, hasta 10. Lo pega el jugador: la app no toca el juego.
+  const PLANNER = window.TFT_PLANNER || {};
+  let imported = '', noteT = 0;
+  function teamCode(units) {
+    const ids = [...new Set(units.map(u => u.id))], ok = ids.filter(id => PLANNER[id]);
+    return { count: ok.length, missing: ids.filter(id => !PLANNER[id]).map(id => champs[id].name), extra: ok.length > 10,
+      code: '02' + Array.from({ length: 10 }, (_, i) => (ok[i] ? PLANNER[ok[i]] : 0).toString(16).padStart(3, '0')).join('') + 'TFTSet' + D.set };
+  }
+  function hideNote() { clearTimeout(noteT); const n = $('ovNote'); if (!n.hidden) anim(n, [{ opacity: 1 }, { opacity: 0 }], 160, { fill: 'both' }).then(() => { n.hidden = true; n.getAnimations().forEach(a => a.cancel()); }); }
+  let noteAct = null;
+  function note(ok, title, text, act = null, ms = 9000) {
+    noteAct = act;
+    const n = $('ovNote'), t = el('div', '', el('b', '', title), el('small', '', text));
+    n.replaceChildren(t); if (ok) n.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>');
+    n.hidden = false; anim(n, [{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320, { easing: SPRING });
+    clearTimeout(noteT); noteT = setTimeout(hideNote, ms);
+  }
+  // Si hace mucho que no marca nada, le pregunta qué consiguió. Nunca encima de otro menú ni con los clics trabados.
+  const ASK = 4 * 60e3; let asked = 0;
+  function askItems() {
+    const c = find(compId);
+    if (!playing || !shown || !c || moment || listOpen || mini || !$('ovNote').hidden || round[0] === '1' || $('ov').classList.contains('locked')) return;
+    if (Date.now() - Math.max(since, asked, +get('tft-overlay-marca', '') || 0) < ASK || !needs(c, true).some(o => o.left > 0)) return;
+    asked = Date.now(); note(false, 'What items do you have now?', 'Click here to mark them and see what is missing.', () => openMenu('parts'), 20000);
+  }
+  async function importComp() {
+    const c = find(compId); if (!c) return;
+    const { code, count, missing, extra } = teamCode(shownUnits(c));
+    let ok = false;
+    if (count) { if (app) ok = await app.copyCode(code); else try { await navigator.clipboard.writeText(code); ok = true; } catch { /* sin permiso */ } }
+    if (mini) await toggleMini(false); // el aviso va sobre el tablero
+    if (ok) { imported = compId; tools = false; render(); }
+    if (ok) note(true, 'Team code copied', 'In TFT, open the Team Planner and paste it.' + (missing.length ? ` Add ${missing.join(', ')} by hand.` : extra ? ' TFT takes the first 10 champions.' : ''));
+    else note(false, 'Could not copy the code', count ? 'Try again.' : 'TFT has no code for these champions.');
+  }
 
   let playing = !app;          // la partida la inicia y la termina el jugador con un botón
   let tools = false;           // los botones de tamaño, transparencia y borrar marcas, guardados atrás de «⋯»
   let empty = false, turn = 0; // la ventana de los ítems se esconde si no hay nada que mostrar
+  const shownStage = c => (c && !unitsOf(c, stage).length ? (stage === 'late' ? 'early' : 'late') : stage);
+  const shownUnits = c => unitsOf(c, shownStage(c));
   function render() {
     turn++;
-    const c = find(compId);
-    const st = c && !unitsOf(c, stage).length ? (stage === 'late' ? 'early' : 'late') : stage;
+    const c = find(compId), st = shownStage(c);
     const units = unitsOf(c, st);
     if (ITEMS) {
       $('ovKeys').hidden = false; $('ovBody').hidden = true;
-      empty = !(c && renderKeys(c, units)) || mini || !!moment || !playing; // con un menú abierto, lo demás se achica
+      empty = !(c && renderKeys(c, units)) || mini || (!!moment && moment !== 'parts') || !playing; // con un menú abierto, lo demás se achica
       return fit();
     }
     if (PROG) {
       $('ovProg').hidden = false; $('ovBody').hidden = true; empty = !playing;
       renderProg(); return fit();
+    }
+    if (DUO) {
+      empty = !playing || !duo; $('ovDuo').hidden = false; $('ovBody').hidden = true;
+      if (!empty) renderDuo();
+      return fit();
     }
     const menuOn = playing && !!moment;
     $('ovMenu').hidden = !menuOn; if (menuOn) renderMenu();
@@ -356,6 +504,9 @@
     $('ovBigger').disabled = readScale() >= 1; $('ovSmaller').disabled = readScale() <= .6;
     $('ovTools').hidden = !tools; $('ovMore').setAttribute('aria-expanded', String(tools));
     $('ovNow').hidden = tools || mini || listOpen || !c;
+    // al empezar (etapa 1) el botón va a la vista; usado, o más adelante, queda en «⋯»
+    const offer = !!c && round[0] === '1' && imported !== compId;
+    $('ovImport').hidden = !offer; $('ovGot').hidden = offer; $('ovImport2').hidden = !c;
     if (listOpen) renderList();
     if (c) {
       tabs($('ovStages'), [['early', 'Early'], ['late', 'Late']], st, s => { setStage(s); render(); popIn(); });
@@ -430,7 +581,11 @@
 
   $('ovName').onclick = () => { if (mini) toggleMini(false); else if (listOpen) closeList(); else openList(); };
   $('ovMore').onclick = () => { tools = !tools; render(); anim($(tools ? 'ovTools' : 'ovNow'), [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], 300, { easing: SPRING }); };
-  $('ovReset').onclick = () => { if (!got.size) return; got.clear(); saveGot(); fadeMarks(); };
+  $('ovImport').onclick = $('ovImport2').onclick = importComp; $('ovNote').onclick = () => { const act = noteAct; if (!act) return hideNote(); clearTimeout(noteT); $('ovNote').hidden = true; act(); };
+  $('ovParts').onclick = () => openMenu('parts');
+  $('ovNeed').onclick = () => { setMoment(moment === 'parts' ? '' : 'parts'); render(); };
+  if (BOARD) setInterval(askItems, 5000);
+  $('ovReset').onclick = () => { if (!got.size && !Object.values(parts()).some(n => n)) return; saveParts({}); got.clear(); saveGot(); fadeMarks(); };
   $('ovMini').onclick = () => toggleMini(!mini);
   $('ovSmaller').onclick = () => resize(-.1);
   $('ovBigger').onclick = () => resize(.1);
@@ -439,14 +594,16 @@
     if (b && !b.disabled) anim(b, [{ transform: 'none' }, { transform: 'scale(.8)', offset: .35 }, { transform: 'none' }], 300, { easing: SPRING });
   });
   $('mClose').onclick = closeMenu;
+  $('mAll').onclick = () => { allAug = !allAug; find1 = ''; typing(false); renderMenu(); $('mMain').scrollTop = 0; anim($('mMain'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 200); };
+  $('dChange').onclick = () => setPartner('');
   $('mFind').oninput = () => { find1 = $('mFind').value; fillMenu(); $('mMain').scrollTop = 0; };
   $('mFind').onpointerdown = () => typing(true); $('mFind').onblur = () => typing(false);
   $('mFind').onkeydown = e => { if (e.key === 'Enter') { const b = $('mMain').querySelector('button'); if (b) b.click(); } };
   addEventListener('keydown', e => { if (e.key === 'Escape' && BOARD && moment) closeMenu(); });
-  $('pBack').onclick = () => goTo(step(round, -1)); $('pNext').onclick = () => goTo(step(round, 1));
-  $('pFind').onclick = () => { setMoment(moment === 'aug' ? '' : 'aug'); };
+  $('pBack').onclick = () => byHand(-1); $('pNext').onclick = () => byHand(1); $('pHold').onclick = toggleHold;
+  $('pFind').onclick = () => { set('tft-overlay-todos', moment === 'aug' ? '' : '1'); setMoment(moment === 'aug' ? '' : 'aug'); };
   $('pDuo').onclick = () => { duo = !duo; set('tft-overlay-duo', duo ? '1' : ''); setMoment(stopAt(round)); render(); };
-  if (PROG) setInterval(() => { if (playing && shown) clock(); }, 1000);
+  if (PROG) setInterval(() => { if (playing) { clock(); tickRound(); } }, 500);
   const OPS = [1, .8, .6, .4];
   let op = +get('tft-overlay-opacidad', '1') || 1;
   const paint = () => { $('ov').style.opacity = op; };
@@ -460,8 +617,9 @@
       playing = on;
       if (on && BOARD) {
         since = Date.now(); set('tft-overlay-inicio', since); round = '1-1'; set('tft-overlay-ronda', round); setMoment(''); set('tft-overlay-aumentos', '[]');
-        got.clear(); saveGot(); setMini(false); listOpen = !find(compId); } // partida nueva: sin marcas; sin comp, se elige ahí
-      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = Date.now(); } return render(); }
+        partner = ''; set('tft-overlay-socio', ''); // otra partida, otro compañero
+        saveParts({}); got.clear(); saveGot(); setMini(false); listOpen = !find(compId); imported = ''; $('ovNote').hidden = true; } // partida nueva: sin marcas; sin comp, se elige ahí
+      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; } return render(); }
       grow(render); if (on) popIn();
     });
     app.onLock(on => {
@@ -499,7 +657,8 @@
       const before = got; loadGot();
       if (before.size && !got.size) return fadeMarks();
       render(); drawMarks(before);
-    } else if (k === 'tft-overlay-etapa') {
+    } else if (k === 'tft-overlay-partes') { if (ITEMS || moment) render(); }
+    else if (k === 'tft-overlay-etapa') {
       if ((e.newValue || 'late') === stage) return;
       stage = e.newValue || 'late'; render(); popIn();
     } else if (k === 'tft-overlay-mini') {
@@ -510,17 +669,20 @@
     else if (k === 'tft-overlay-ronda') { round = e.newValue || '1-1'; if (!ITEMS) render(); }
     else if (k === 'tft-overlay-inicio') { since = +e.newValue || 0; if (PROG) clock(); }
     else if (k === 'tft-overlay-duo') { duo = !!e.newValue; render(); }
+    else if (k === 'tft-overlay-socio') { partner = e.newValue || ''; if (DUO || moment === 'duo') render(); }
     else if (k === 'tft-overlay-menu') {
       const was = moment; moment = e.newValue || '';
       if (moment === was) return;
       find1 = ''; choosing = false;
+      if (BOARD) { allAug = !!get('tft-overlay-todos', ''); set('tft-overlay-todos', ''); } // la lupa abre directo el buscador
       if (BOARD) { grow(render); anim($(moment ? 'ovMenu' : 'ovBody'), [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], 260); if (moment) glow(); }
-      else if (ITEMS) { if (moment && !empty) await anim($('ov'), [{ opacity: op, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], 140); render(); }
+      else if (ITEMS) { if (moment && moment !== 'parts' && !empty) await anim($('ov'), [{ opacity: op, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], 140); render(); }
     } else if (k === 'tft-overlay-opacidad') fade(+e.newValue || 1);
     else if (k === 'tftb.set19.mine.v1') render();
   });
   if (ITEMS) $('ov').classList.add('items');
   if (PROG) $('ov').classList.add('prog');
+  if (DUO) $('ov').classList.add('duo');
   paint();
   render();
   new ResizeObserver(() => fit()).observe($('ov'));

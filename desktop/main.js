@@ -1,6 +1,6 @@
 // App de escritorio de TFT Builder: el builder completo en una ventana y un overlay siempre visible.
-// El overlay son tres ventanas comunes (ítems abajo a la izquierda, tablero y menús abajo a la derecha, progreso arriba al medio) encima del juego: no toca el juego, no lee su memoria ni la partida.
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, protocol, net, screen, shell, nativeImage, Notification } = require('electron');
+// El overlay son cuatro ventanas comunes (ítems abajo a la izquierda, tablero y menús abajo a la derecha, progreso arriba al medio y, en Double Up, la comp del compañero al lado de la catapulta) encima del juego: no toca el juego, no lee su memoria ni la partida.
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, protocol, net, screen, shell, nativeImage, Notification, clipboard } = require('electron');
 const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
 const { limpiar } = require('./comps');
@@ -13,6 +13,8 @@ let builder = null, tray = null, locked = false, quitting = false;
 // El overlay sale cuando el jugador toca «Start match» (la app no sabe si hay partida: no lee el juego).
 // Con TFT abierto y sin partida iniciada se ve solo ese botón, chiquito.
 let playing = false, hidden = false, tftOpen = false;
+// Solo se ve con la ventana de TFT adelante (pedido de Juan): con Alt+Tab se esconde y al volver está como quedó.
+let inGame = false, stopFront = null;
 let shown = false; // si corresponde mostrar algo ahora; la ventana de los ítems además se esconde si no tiene nada
 const parts = []; // ventanas del overlay: { name, win, empty }
 let up = null;
@@ -111,6 +113,8 @@ function corner(place, width, height) {
   const { bounds: d, workArea: w } = screen.getPrimaryDisplay(), floor = playing ? d : w;
   // el progreso va justo debajo de la barra de rondas de TFT, que termina a 55 px en una pantalla de 1920x1080
   if (place === 'top') return { x: d.x + Math.round((d.width - width) / 2), y: d.y + Math.round(59 * Math.min(d.width / 1920, d.height / 1080)), width, height };
+  // la catapulta de Double Up es el último lugar de la banca: el panel va a su derecha, arriba del tablero, donde hay solo fondo
+  if (place === 'cannon') { const s = Math.min(d.width / 1920, d.height / 1080); return { x: d.x + d.width - Math.round(418 * s), y: d.y + d.height - Math.round(254 * s) - height, width, height }; }
   return { x: place === 'right' ? d.x + d.width - width - 3 : d.x + 3, y: floor.y + floor.height - height - 3, width, height };
 }
 function createPart(name, width, height, place) {
@@ -144,6 +148,7 @@ function createOverlay() {
   createPart('items', 254, 170, 'left');
   createPart('tablero', 407, 250, 'right');
   createPart('progreso', 511, 35, 'top');
+  createPart('duo', 151, 160, 'cannon');
   tft.watch(onTft);
 }
 // La ventana cuelga del borde más cercano a la orilla de la pantalla: abajo crece hacia arriba
@@ -153,16 +158,28 @@ function setAnchor(part) {
   part.win.webContents.send('anchor', part.right, part.bottom);
 }
 // La página hace la animación de aparecer y de irse; la ventana se esconde cuando termina
-function showPart(part) {
+function showPart(part, fast = false) {
   const { win, empty } = part, on = shown && !empty;
   if (on === part.on) return;
   part.on = on; clearTimeout(part.timer);
   if (empty) return win.hide();
   if (on) { win.showInactive(); win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); win.webContents.send('anchor', part.right, part.bottom); }
+  else if (fast) win.hide(); // se cambió de ventana: se va al instante
   else part.timer = setTimeout(() => { if (!win.isDestroyed()) win.hide(); }, 430);
   win.webContents.send('visible', on);
 }
-function refresh() { shown = playing ? !hidden : tftOpen; parts.forEach(showPart); mouse(); menu(); }
+function refresh(fast = false) { shown = tftOpen && inGame && (!playing || !hidden); parts.forEach(p => showPart(p, fast)); mouse(); menu(); }
+// El ayudante que dice qué ventana está al frente corre solo mientras TFT está abierto
+function watchFront(on) {
+  if (stopFront) { stopFront(); stopFront = null; }
+  inGame = false;
+  if (on) stopFront = tft.front(name => {
+    // al escribir en el buscador la ventana al frente es la del overlay: sigue siendo la partida
+    const now = name === null || /^TFTClient/i.test(name) || parts.some(p => p.typing && p.win.isFocused());
+    if (now === inGame) return;
+    inGame = now; refresh(!now);
+  });
+}
 function sendMatch() { [builder, ...parts.map(p => p.win)].forEach(w => w && w.webContents.send('match', playing)); }
 function setMatch(on) {
   const gone = !on && !tftOpen;
@@ -174,7 +191,7 @@ function setMatch(on) {
 function onTft(open) {
   // al terminar de jugar es buen momento para actualizar: se recuerda una sola vez
   if (!open && tftOpen && !reminded && up && up.state.status === 'available') { reminded = true; notifyUpdate(); }
-  tftOpen = open; if (!open && playing) setMatch(false); else refresh(); }
+  tftOpen = open; watchFront(open); if (!open && playing) setMatch(false); else refresh(); }
 const mouse = () => parts.forEach(({ win }) => win.setIgnoreMouseEvents(locked && playing)); // el botón de iniciar siempre se puede tocar
 function setLocked(on) {
   locked = on;
@@ -279,6 +296,15 @@ ipcMain.on('overlay', (e, what) => {
   else if (what === 'lock') setLocked(!locked);
   else if (what === 'update') updateClick();
 });
+// Perfil del jugador: va en su propio archivo junto a los ajustes, que las actualizaciones no tocan.
+// Se escribe aparte y se cambia de nombre, así un corte a mitad de camino no lo rompe.
+ipcMain.on('perfil', e => { try { e.returnValue = fs.readFileSync(inData('perfil.json'), 'utf8'); } catch { e.returnValue = null; } });
+function saveProfile(json) {
+  if (typeof json !== 'string' || json.length > 2000) return false;
+  try { JSON.parse(json); fs.writeFileSync(inData('perfil.json.tmp'), json); fs.renameSync(inData('perfil.json.tmp'), inData('perfil.json')); return true; } catch { return false; } // sin espacio o sin permiso
+}
+// returnValue se asigna una sola vez: la primera ya manda la respuesta
+ipcMain.on('perfil-guardar', (e, json) => { e.returnValue = !!builder && e.sender === builder.webContents && saveProfile(json); });
 ipcMain.on('ajustes-listo', () => { sendState(); sendUpdate(); });
 ipcMain.on('ajuste', (e, name, on) => {
   if (!builder || e.sender !== builder.webContents) return;
@@ -288,6 +314,13 @@ ipcMain.on('ajuste', (e, name, on) => {
   else if (name === 'read') saveNotices(notices().map(n => ({ ...n, read: true })));
   else if (name === 'clear') saveNotices([]);
   else if (name === 'quit') app.quit();
+});
+// «Import» del overlay: deja el código de equipo en el portapapeles y el jugador lo pega en el Team Planner. No toca el juego.
+// Lo copia la app porque la ventana del overlay no toma el foco, y sin foco el navegador no deja copiar.
+// Según la versión de Electron, el portapapeles contesta enseguida o con una promesa: await sirve para las dos.
+ipcMain.handle('copiar-codigo', async (e, code) => {
+  if (!/^02[0-9a-f]{30}TFTSet\d+$/.test(code)) return false;
+  try { await clipboard.writeText(code); return await clipboard.readText() === code; } catch { return false; }
 });
 ipcMain.on('overlay-typing', (e, on) => {
   const part = parts.find(p => p.win.webContents === e.sender);
@@ -300,7 +333,7 @@ ipcMain.on('overlay-size', (e, w, h) => {
 
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => {});   // queda en la bandeja hasta elegir Quit
-app.on('will-quit', () => globalShortcut.unregisterAll());
+app.on('will-quit', () => { globalShortcut.unregisterAll(); if (stopFront) stopFront(); });
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   protocol.handle('tft', serve);
