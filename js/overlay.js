@@ -489,8 +489,12 @@
       return fit();
     }
     if (PROG) {
-      $('ovProg').hidden = false; $('ovBody').hidden = true; empty = !playing;
-      renderProg(); return fit();
+      // sin partida es el botón «Start match»; al tocarlo se transforma en la barra
+      $('ovBody').hidden = true; renderProg();
+      if (morphing) return;
+      $('ovProg').hidden = !playing; $('ovStart').hidden = playing; $('ov').classList.toggle('idle', !playing);
+      document.body.classList.toggle('a-right', !playing); // el botón cuelga de la derecha, la barra de la izquierda
+      return fit();
     }
     if (DUO) {
       empty = !playing || !duo; $('ovDuo').hidden = false; $('ovBody').hidden = true;
@@ -499,7 +503,7 @@
     }
     const menuOn = playing && !!moment;
     $('ovMenu').hidden = !menuOn; if (menuOn) renderMenu();
-    $('ov').classList.toggle('idle', !playing); $('ovStart').hidden = playing; $('ovHead').hidden = !playing || menuOn;
+    empty = !playing; $('ovHead').hidden = !playing || menuOn;
     $('ovName').replaceChildren(...(c ? [el('span', 'tier', c.tier || '–'), el('span', '', c.name)] : [el('span', '', 'Choose a comp')]), el('i', '', '▾'));
     $('ovName').setAttribute('aria-expanded', String(listOpen));
     $('ovList').hidden = mini || !listOpen || !playing || menuOn;
@@ -535,13 +539,60 @@
   let zoom = readZoom(), holds = 0, sent = [0, 0];
   function fit(room = 0) {
     document.body.style.zoom = zoom;
-    if (!app) return;
+    if (!app || morphing) return;
     if (empty) { sent = [0, 0]; return app.size(0, 0); }
     // medidas sin contar las transformaciones de las animaciones
     let w = Math.ceil($('ov').offsetWidth * zoom) + 1, h = Math.ceil($('ov').offsetHeight * zoom) + 1 + room;
     if (holds) { w = Math.max(w, sent[0]); h = Math.max(h, sent[1]); } // durante una animación la ventana no se achica
     if (w === sent[0] && h === sent[1]) return;
     sent = [w, h]; app.size(w, h);
+  }
+  // El botón baja hasta la altura de la barra de rondas, se estira hacia la izquierda por debajo de la de TFT y recién ahí aparecen las rondas.
+  // Al terminar la partida hace el camino inverso. El primer tramo es hacia abajo para no pasar por encima de la barra del juego.
+  let morphing = false;
+  const roomy = (w, h) => new Promise(ok => { const t0 = Date.now(), look = () => (Math.abs(innerWidth - w) < 3 && Math.abs(innerHeight - h) < 3) || Date.now() - t0 > 250 ? ok() : setTimeout(look, 8); look(); });
+  async function morph() {
+    if (morphing) return;
+    const o = $('ov'), start = $('ovStart'), bar = $('ovProg'), to = playing, px = n => Math.ceil(n * zoom) + 1;
+    morphing = true; renderProg(); o.getAnimations().forEach(a => a.cancel());
+    start.hidden = false; bar.hidden = true; o.classList.add('idle'); const pw = o.offsetWidth, ph = o.offsetHeight;
+    start.hidden = true; bar.hidden = false; o.classList.remove('idle'); const bw = o.offsetWidth, bh = o.offsetHeight;
+    // Hasta que la ventana se agranda se sigue viendo lo de antes, colgado de la esquina que no se mueve: arriba a la derecha el botón, abajo a la izquierda la barra
+    const hang = to ? ['right', 'top'] : ['left', 'bottom'], [fw, fh] = to ? [pw, ph] : [bw, bh];
+    start.hidden = false; o.classList.add('morph'); bar.style.width = `${bw - 2}px`;
+    Object.assign(o.style, { left: 'auto', right: 'auto', top: 'auto', bottom: 'auto', [hang[0]]: 0, [hang[1]]: 0, width: `${fw}px`, height: `${fh}px` });
+    (to ? bar : start).style.opacity = 0;
+    try {
+      const room = await app.morph(px(pw), px(ph), px(bw), px(bh));
+      if (!room) return;
+      await roomy(room.width, room.height);
+      const W = room.width / zoom, H = room.height / zoom, top = H - bh, gap = W - bw, dark = 'var(--bg)', gold = 'var(--accent)';
+      const path = [
+        { l: W - pw, t: 0, w: pw, h: ph, c: gold, at: 0 },
+        { l: W - pw, t: top, w: pw, h: bh, c: gold, at: .28 },
+        { l: 0, t: top, w: W - gap * .45, h: bh, c: gold, at: .62 },
+        { l: 0, t: top, w: bw, h: bh, c: dark, at: 1 }];
+      const frames = (to ? path : path.reverse().map(p => ({ ...p, at: 1 - p.at }))).map(p => ({
+        [hang[0]]: `${to ? W - p.l - p.w : p.l}px`, [hang[1]]: `${to ? p.t : H - p.t - p.h}px`, width: `${p.w}px`, height: `${p.h}px`, background: p.c, offset: p.at, easing: 'cubic-bezier(.45,0,.2,1)' }));
+      const ms = to ? 820 : 620, show = { fill: 'both', easing: 'ease' };
+      const text = anim(start, to ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], 170, { ...show, delay: to ? ms * .3 : ms * .7 });
+      const rest = anim(bar, to ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], to ? 260 : 140, { ...show, delay: to ? ms * .66 : 0 });
+      // las piezas de la barra saltan de izquierda a derecha
+      if (to) [...bar.children].flatMap(n => (n === $('pRounds') ? [...n.children] : n === $('pAuto') ? [] : [n])).forEach((n, i) =>
+        anim(n, [{ transform: 'translateY(9px) scale(.3)', opacity: 0 }, { transform: 'none', opacity: getComputedStyle(n).opacity }], 340, { delay: ms * .62 + i * 24, easing: SPRING }));
+      await Promise.all([anim(o, frames, ms, { easing: 'linear', fill: 'both' }), text, rest]);
+      if (to) await wait(330); // que terminen de saltar las últimas piezas antes de ajustar la ventana
+      // queda quieto donde terminó mientras la ventana se ajusta
+      const end = [px(to ? bw : pw), px(to ? bh : ph)];
+      Object.assign(o.style, { [hang[0]]: 'auto', [hang[1]]: 'auto', [to ? 'left' : 'right']: 0, [to ? 'bottom' : 'top']: 0, width: `${to ? bw : pw}px`, height: `${to ? bh : ph}px`, background: to ? dark : gold });
+      [o, start, bar].forEach(n => n.getAnimations().forEach(a => a.cancel()));
+      start.style.opacity = to ? 0 : 1; bar.style.opacity = to ? 1 : 0;
+      sent = end; app.size(...end); await roomy(...end);
+    } finally {
+      o.classList.remove('morph'); ['left', 'right', 'top', 'bottom', 'width', 'height', 'background'].forEach(k => { o.style[k] = ''; });
+      bar.style.width = bar.style.opacity = start.style.opacity = ''; morphing = false;
+      if (playing !== to && shown) morph(); else { sent = [0, 0]; render(); }
+    }
   }
   // Deja lugar en la ventana mientras corre la animación y al final la ajusta
   async function hold(run, room) {
@@ -626,8 +677,9 @@
         since = Date.now(); set('tft-overlay-inicio', since); round = '1-1'; set('tft-overlay-ronda', round); setMoment(''); set('tft-overlay-aumentos', '[]');
         partner = ''; set('tft-overlay-socio', ''); // otra partida, otro compañero
         saveParts({}); got.clear(); saveGot(); setMini(false); listOpen = !find(compId); imported = ''; $('ovNote').hidden = true; } // partida nueva: sin marcas; sin comp, se elige ahí
-      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; more = false; } return render(); }
-      grow(render); if (on) popIn();
+      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; more = false; } return PROG && shown && !calm.matches ? morph() : render(); }
+      if (!on) { await anim($('ov'), [{ opacity: op, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], 160); return render(); }
+      render();
     });
     app.onLock(on => {
       if (on === $('ov').classList.contains('locked')) return;
@@ -636,7 +688,7 @@
       anim($('ovLock').querySelector('path'), on ? [up, down] : [down, up, down], 240);
     });
     // De qué borde cuelga la ventana, para que al crecer el contenido quede quieto en la pantalla
-    app.onAnchor((right, bottom) => { document.body.classList.toggle('a-right', right); document.body.classList.toggle('a-bottom', bottom); });
+    app.onAnchor((right, bottom) => { if (PROG) return; document.body.classList.toggle('a-right', right); document.body.classList.toggle('a-bottom', bottom); });
     // Aparecer y esconderse: toma impulso y se hunde. La ventana se esconde de verdad cuando termina.
     $('ov').style.visibility = 'hidden';
     const sunk = { transform: PROG ? 'translateY(-36px)' : 'translateY(140px) scale(.85)', opacity: 0 }; // el progreso se va para arriba

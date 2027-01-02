@@ -109,15 +109,28 @@ function showBuilder() {
 }
 
 // Lugar fijo de cada panel (pedido de Juan: no se arrastran), medido sobre capturas de TFT para tocar solo el fondo.
-// Sin partida iniciada, el botón va arriba de la barra de tareas.
 function corner(place, width, height) {
-  const { bounds: d, workArea: w } = screen.getPrimaryDisplay(), floor = playing ? d : w, s = Math.min(d.width / 1920, d.height / 1080), px = n => Math.round(n * s);
+  const d = screen.getPrimaryDisplay().bounds, s = Math.min(d.width / 1920, d.height / 1080), px = n => Math.round(n * s);
+  // «Start match» va en la fila de íconos de TFT, a su izquierda (lo eligió Juan): libre en el menú, en el lobby y en la partida,
+  // entre la barra de rondas (termina en 1157) y los íconos (empiezan en 1521)
+  if (place === 'top' && !playing) return startSpot(d, px, width, height);
   // el progreso va justo debajo de la barra de rondas de TFT, que termina a 55 px en una pantalla de 1920x1080
-  if (place === 'top') return { x: d.x + Math.round((d.width - width) / 2), y: d.y + px(59), width, height };
+  if (place === 'top') return barSpot(d, px, width, height);
   // la catapulta de Double Up es el último lugar de la banca: el panel va a su derecha, arriba del tablero, entre la banca y los nombres
   if (place === 'cannon') return { x: d.x + d.width - px(415), y: d.y + d.height - px(249) - height, width, height };
   // el tablero va entre la tienda (termina en 1495) y la esquina del marco de los jugadores
-  return { x: place === 'right' ? d.x + d.width - width - px(20) : d.x + px(3), y: floor.y + floor.height - height - px(3), width, height };
+  return { x: place === 'right' ? d.x + d.width - width - px(20) : d.x + px(3), y: d.y + d.height - height - px(3), width, height };
+}
+const startSpot = (d, px, width, height) => ({ x: d.x + d.width - px(420) - width, y: d.y + px(27) - Math.round(Math.min(height, px(35)) / 2), width, height });
+const barSpot = (d, px, width, height) => ({ x: d.x + Math.round((d.width - width) / 2), y: d.y + px(59), width, height });
+// «Start match» se transforma en la barra de rondas (y al revés): mientras dura, la ventana ocupa el lugar de los dos y los clics siguen de largo.
+// Devuelve ese tamaño; termina cuando la página avisa su tamaño final.
+function morphPart(part, pw, ph, bw, bh) {
+  const d = screen.getPrimaryDisplay().bounds, s = Math.min(d.width / 1920, d.height / 1080), px = n => Math.round(n * s);
+  const a = startSpot(d, px, pw, ph), b = barSpot(d, px, bw, bh), x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  const all = { x, y, width: Math.max(a.x + pw, b.x + bw) - x, height: Math.max(a.y + ph, b.y + bh) - y };
+  part.morph = true; mouse(); part.win.setBounds(all);
+  return { width: all.width, height: all.height };
 }
 function createPart(name, width, height, place) {
   const b = corner(place, width, height);
@@ -184,7 +197,7 @@ function onTft(open) {
   // al terminar de jugar es buen momento para actualizar: se recuerda una sola vez
   if (!open && tftOpen && !reminded && up && up.state.status === 'available') { reminded = true; notifyUpdate(); }
   tftOpen = open; watchFront(open); if (!open && playing) setMatch(false); else refresh(); }
-const mouse = () => parts.forEach(({ win }) => win.setIgnoreMouseEvents(locked && playing)); // el botón de iniciar siempre se puede tocar
+const mouse = () => parts.forEach(({ win, morph }) => win.setIgnoreMouseEvents(!!morph || (locked && playing))); // el botón de iniciar siempre se puede tocar
 function setLocked(on) {
   locked = on;
   mouse(); parts.forEach(({ win }) => win.webContents.send('locked', on));
@@ -207,6 +220,7 @@ function put(part, width, height) {
   if (['x', 'y', 'width', 'height'].some(k => o[k] !== part.want[k])) part.win.setBounds(part.want);
 }
 function resizePart(part, w, h) {
+  if (part.morph) { part.morph = false; mouse(); }
   part.empty = !w || !h;
   if (!part.empty) {
     put(part, Math.min(1600, Math.max(60, Math.round(w))), Math.min(1400, Math.max(34, Math.round(h))));
@@ -312,6 +326,10 @@ ipcMain.handle('copiar-codigo', async (e, code) => {
 ipcMain.on('overlay-typing', (e, on) => {
   const part = parts.find(p => p.win.webContents === e.sender);
   if (part && part.typing !== !!on) typing(part, part.typing = !!on);
+});
+ipcMain.handle('overlay-morph', (e, ...n) => {
+  const part = parts.find(p => p.win.webContents === e.sender);
+  return part && part.corner === 'top' && n.length === 4 && n.every(v => Number.isFinite(v) && v > 0 && v < 1600) ? morphPart(part, ...n.map(Math.round)) : null;
 });
 ipcMain.on('overlay-size', (e, w, h) => {
   const part = parts.find(p => p.win.webContents === e.sender);

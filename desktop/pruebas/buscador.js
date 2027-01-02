@@ -13,7 +13,15 @@ async function page(q) {
 const ok = (c, t) => { if (!c) throw new Error('FALLA ' + t); console.log('OK  ' + t); };
 (async () => {
   const tab = await page('p=tablero'), prog = await page('p=progreso');
-  await tab('tftApp.match()'); await S(1500);
+  // «Start match» se toca con el mouse y se transforma en la barra de rondas, que tiene que quedar en su lugar y recibir clics
+  const box = id => prog(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return JSON.stringify([screenX + r.x + r.width / 2, screenY + r.y + r.height / 2].map(v => Math.round(v * devicePixelRatio))); })()`).then(JSON.parse);
+  ok(await prog("!document.getElementById('ovStart').hidden && document.getElementById('ovProg').hidden"), 'antes de empezar está «Start match»');
+  ps('clic', ...await box('ovGo')); await S(2200);
+  ok(await prog("document.getElementById('ovStart').hidden && !document.getElementById('ovProg').hidden && !document.querySelector('.morph')"), 'al tocarlo se transforma en la barra de rondas');
+  ok(await prog("Math.abs(screenX + innerWidth / 2 - screen.width / 2) < 3 && Math.abs(innerWidth - document.getElementById('ov').offsetWidth * (+document.body.style.zoom || 1)) < 4"), 'la barra queda centrada y la ventana, a su medida');
+  ps('clic', ...await box('pDuo')); await S(500);
+  ok(await prog("document.getElementById('pDuo').getAttribute('aria-pressed') === 'true'"), 'la barra recibe los clics');
+  ps('clic', ...await box('pDuo')); await S(500);
   await tab("document.querySelector('#ovComps button').click()"); await S(1000);
   await prog("for (let i = 0; i < 4; i++) document.getElementById('pNext').click()"); await S(1200);
   ok(await tab("!document.getElementById('ovMenu').hidden"), 'en 2-1 se abre el menú de aumentos');
