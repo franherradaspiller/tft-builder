@@ -26,7 +26,7 @@
     if (window.tftApp) t = 'dark'; // la app va solo en grafito, sin selector (pedido de Juan)
     if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
     // La app de escritorio va en blanco, negro y grises
-    if (window.tftApp) document.write('<link rel="stylesheet" href="css/gris.css">');
+    if (window.tftApp) document.write('<link rel="stylesheet" href="css/gris.css"><link rel="stylesheet" href="css/pantalla.css"><script src="js/pantalla.js"><\/script>');
     // Bandejas cerradas (composiciones / aumentos): también antes de dibujar.
     var c = null;
     try { c = localStorage.getItem('tft-bandejas-cerradas'); } catch (e) { /* nada */ }

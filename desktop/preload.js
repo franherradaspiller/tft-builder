@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('tftApp', {
   // pantalla de ajustes: pedir el estado, cambiar una opción y enterarse de los cambios
   ready: () => ipcRenderer.send('ajustes-listo'),
   set: (name, value) => ipcRenderer.send('ajuste', String(name), !!value),
+  win: what => ipcRenderer.send('ventana', String(what)), // 'min' o 'close': sin borde, los botones los pone la página
   // perfil: texto JSON guardado en un archivo de la app (null si nunca se guardó); saveProfile dice si se pudo escribir
   profile: () => ipcRenderer.sendSync('perfil'),
   saveProfile: json => ipcRenderer.sendSync('perfil-guardar', String(json)) === true,

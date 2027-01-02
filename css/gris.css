@@ -15,11 +15,6 @@
 .mine-grid .comp-chip .del:hover, .mine-grid .comp-chip .del:focus-visible { color: var(--accent); background: var(--hover); }
 .btn.danger { color: var(--text); border-color: var(--muted); } .btn.danger:hover { background: var(--accent); color: var(--bg); }
 .tab[data-stage="early"] .dot { background: #8a8a8a; }
-/* carry y tanque: blanco y gris en vez de rojo y celeste; el amarillo se confunde con los de costo 5 */
-:root { --carry: #fff; --tank: #8a8a8a; }
-.cell.key-carry { --key: var(--carry); } .cell.key-tank { --key: var(--tank); }
-.key-legend .carry::before { background: var(--carry); } .key-legend .tank::before { background: var(--tank); }
-.key-tip.carry { color: var(--carry); } .key-tip.tank { color: var(--muted); }
 .emb-fit .ok { color: var(--accent); }
 /* adentro de la app, la espátula sola; el fondo dorado es solo para los íconos de Windows (icons/app-*.png) */
 .brand .logo { content: url(../icons/espatula.svg); }

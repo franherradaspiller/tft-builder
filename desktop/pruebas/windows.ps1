@@ -43,6 +43,28 @@ Start-Sleep 2
 Start-Process $exe
 Start-Sleep 8
 Espero 'builder' 'abre el builder, sin el overlay'
+# Pantalla completa sin bordes: la ventana mide lo mismo que la pantalla y no tiene marco
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type 'using System; using System.Runtime.InteropServices; public class Marco { public struct R { public int l, t, r, b; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
+[void][Marco]::SetProcessDPIAware()
+function Pantalla($completa, $texto) {
+  for ($i = 0; $i -lt 10; $i++) {
+    $h = (Get-Process 'TFT Builder' | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
+    $r = New-Object Marco+R; [void][Marco]::GetWindowRect($h, [ref]$r); $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $marco = ([Marco]::GetWindowLong($h, -16) -band 0x00C00000) -eq 0x00C00000
+    $entera = !$marco -and ($r.r - $r.l) -eq $s.Width -and ($r.b - $r.t) -eq $s.Height
+    if (($completa -and $entera) -or (!$completa -and $marco)) { Write-Host "OK  $texto ($($s.Width)x$($s.Height))"; return }
+    Start-Sleep 1
+  }
+  throw "FALLA $texto`: ventana $($r.l),$($r.t),$($r.r),$($r.b), pantalla $($s.Width)x$($s.Height), marco $marco"
+}
+Pantalla $true 'abre en pantalla completa sin bordes'
+$principal = (Get-Process 'TFT Builder' | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).Id
+& "$PSScriptRoot\ventana.ps1" juego $principal; Start-Sleep 1
+& "$PSScriptRoot\ventana.ps1" teclas '{F11}'
+Pantalla $false 'F11 pasa a una ventana con borde'
+& "$PSScriptRoot\ventana.ps1" teclas '{F11}'
+Pantalla $true 'F11 vuelve a pantalla completa'
 # Juego de mentira: una ventana maximizada cuyo programa se llama TFTClient.exe
 Set-Content "$env:TEMP\juego.cs" 'using System.Windows.Forms; static class J { [System.STAThread] static void Main() { Application.Run(new Form { Text = "JuegoDePrueba", WindowState = FormWindowState.Maximized }); } }'
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe "/out:$env:TEMP\TFTClient.exe" /r:System.Windows.Forms.dll "$env:TEMP\juego.cs"

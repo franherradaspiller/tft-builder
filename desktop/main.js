@@ -50,7 +50,7 @@ function addNotice(id, title, body, version) {
 function sendState() {
   if (!builder) return;
   const s = settings();
-  builder.webContents.send('estado', { version: app.getVersion(), updates: !!up, notices: notices(), settings: { abrirConTft: !!s.abrirConTft, avisosWindows: s.avisosWindows !== false, locked } });
+  builder.webContents.send('estado', { version: app.getVersion(), updates: !!up, notices: notices(), settings: { abrirConTft: !!s.abrirConTft, avisosWindows: s.avisosWindows !== false, pantallaCompleta: fullWanted(), locked } });
 }
 // Si falta el acceso directo del menú Inicio, el buscador de Windows no encuentra la app: lo vuelve a crear
 function startMenuLink() {
@@ -94,10 +94,19 @@ app.on('web-contents-created', (e, wc) => {
   wc.on('will-navigate', (ev, url) => { if (!url.startsWith('tft://')) { ev.preventDefault(); if (/^https:\/\//.test(url)) shell.openExternal(url); } });
 });
 
+// Pantalla completa sin bordes (pedido de Juan); en Ajustes, o con F11, se pasa a una ventana común, que arranca maximizada
+const fullWanted = () => settings().pantallaCompleta !== false;
+function setFull(on) {
+  saveSetting({ pantallaCompleta: on }); sendState();
+  if (!builder) return;
+  builder.setFullScreen(on);
+  if (!on) builder.maximize();
+}
 function showBuilder() {
   if (builder) { if (builder.isMinimized()) builder.restore(); builder.show(); builder.focus(); return; }
-  builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#161719', icon: path.join(SITIO, 'icons/app-192.png'), webPreferences: web });
-  builder.maximize(); // se abre ocupando toda la pantalla (pedido de Juan)
+  builder = new BrowserWindow({ width: 1400, height: 900, minWidth: 420, autoHideMenuBar: true, backgroundColor: '#161719', fullscreen: fullWanted(), icon: path.join(SITIO, 'icons/app-192.png'), webPreferences: web });
+  if (!fullWanted()) builder.maximize();
+  builder.webContents.on('before-input-event', (e, k) => { if (k.type === 'keyDown' && k.key === 'F11') { e.preventDefault(); setFull(!fullWanted()); } });
   builder.loadURL('tft://app/index.html');
   builder.webContents.on('did-finish-load', () => { sendUpdate(); builder.webContents.send('match', playing); });
   builder.on('closed', () => {
@@ -306,11 +315,16 @@ function saveProfile(json) {
 }
 // returnValue se asigna una sola vez: la primera ya manda la respuesta
 ipcMain.on('perfil-guardar', (e, json) => { e.returnValue = !!builder && e.sender === builder.webContents && saveProfile(json); });
+ipcMain.on('ventana', (e, what) => {
+  if (!builder || e.sender !== builder.webContents) return;
+  if (what === 'min') builder.minimize(); else if (what === 'close') builder.close();
+});
 ipcMain.on('ajustes-listo', () => { sendState(); sendUpdate(); });
 ipcMain.on('ajuste', (e, name, on) => {
   if (!builder || e.sender !== builder.webContents) return;
   if (name === 'abrirConTft') setOpenWithTft(on);
   else if (name === 'avisosWindows') { saveSetting({ avisosWindows: on }); sendState(); }
+  else if (name === 'pantallaCompleta') setFull(on);
   else if (name === 'locked') setLocked(on);
   else if (name === 'read') saveNotices(notices().map(n => ({ ...n, read: true })));
   else if (name === 'clear') saveNotices([]);

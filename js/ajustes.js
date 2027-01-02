@@ -1,7 +1,7 @@
 /* Ajustes (solo en la app de Windows): notificaciones, versión nueva y opciones. Se abre con el engranaje de la barra de arriba.
  * Los datos los guarda la app (desktop/main.js); acá solo se muestran y se piden los cambios. */
 (() => {
-  const app = window.tftApp, gear = document.getElementById('btnApp');
+  const app = window.tftApp || window.tftAppDemo, gear = document.getElementById('btnApp');
   if (!app || !app.onState || !gear) return;
   const css = `
 #btnApp{position:relative}
@@ -41,7 +41,7 @@
 <section data-p="notices"><div class="aj-head"><h3>Notifications</h3><button class="btn small" data-do="clear">Clear all</button></div><ul class="aj-list"></ul></section>
 <section data-p="updates"><h3>Updates</h3><div class="aj-up" aria-live="polite"><p class="aj-big"></p><p class="aj-txt"></p><div class="aj-bar"><i></i></div></div><div class="aj-row"><p>The app never updates by itself or during a match.</p><button class="btn" data-do="update"></button></div>
 ${row('avisosWindows', 'Windows notifications', 'Tell me about a new version when this window is not in front.')}</section>
-<section data-p="general"><h3>General</h3>${row('abrirConTft', 'Open only with TFT', 'Starts with Windows, hidden, and shows up when you open the game.')}${row('locked', 'Clicks go through the overlay', 'Your clicks reach the game even on top of the overlay. Shortcut: Ctrl+Shift+L.')}
+<section data-p="general"><h3>General</h3>${row('pantallaCompleta', 'Full screen, no borders', 'Uses the whole screen, taskbar included. Turn it off for a normal window. Shortcut: F11.')}${row('abrirConTft', 'Open only with TFT', 'Starts with Windows, hidden, and shows up when you open the game.')}${row('locked', 'Clicks go through the overlay', 'Your clicks reach the game even on top of the overlay. Shortcut: Ctrl+Shift+L.')}
 ${key('Start match, hide or show the overlay', 'Ctrl+Shift+O')}
 <div class="aj-row"><div><b>Quit TFT Builder</b><p>Closing the window leaves it running next to the clock.</p></div><button class="btn" data-do="quit">Quit</button></div></section></div>`;
   document.body.append(dlg);

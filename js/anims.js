@@ -55,7 +55,7 @@
     boardIn();
   }
   function tray(btn) {
-    if (calm.matches) return;
+    if (calm.matches || document.querySelector('.panel .tray')) return; // en la app los paneles se achican con una transición (css/pantalla.css)
     const left = btn.dataset.tray === 'comps', p = $(left ? '#panelComps' : '#panelAum'), on = btn.getAttribute('aria-pressed') === 'true', h = document.documentElement;
     if (!matchMedia('(min-width: 1201px)').matches) { if (on) A(p, [{ transform: 'translateY(-20px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 420, { easing: SPR }); return; }
     const ow = $(left ? '#panelAum' : '#panelComps').offsetWidth, W = left ? 330 : 260, D = 460, side = left ? 'marginLeft' : 'marginRight';

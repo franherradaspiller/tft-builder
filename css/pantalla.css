@@ -1,0 +1,68 @@
+/* Solo en la app de escritorio (js/pantalla.js): todo crece con la pantalla (--z) y cada panel llena su alto, sin huecos. */
+.topbar, .layout, .legal, .toast, .upd, .pickbar { zoom: var(--z, 1); }
+.aj .aj-in { zoom: var(--z, 1); }
+.aj { width: min(calc(680px * var(--z, 1)), calc(100vw - 24px)); height: min(calc(520px * var(--z, 1)), calc(100vh - 24px)); }
+.setinfo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tooltip { font-size: calc(12px * var(--z, 1)); max-width: calc(280px * var(--z, 1)); } .tooltip b { font-size: 1.08em; } .tooltip .aug-desc { max-width: none; }
+
+/* ---------- Esconder y mostrar los paneles: una flecha en el propio panel; escondido, queda una tira con su nombre ---------- */
+.tray.tray { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--muted); }
+.tray.tray:hover { background: var(--hover); color: var(--text); }
+.tray.tray svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; transition: transform .2s; }
+.tray span { display: none; }
+#panelComps .panel-head { min-height: 28px; } .head-actions { align-items: center; }
+#panelAum > .panel-head { justify-content: flex-start; gap: 4px; margin: 0 0 6px -6px; } #panelAum > .panel-head h3 { margin: 0; }
+html.sin-comps .tierpanel, html.sin-aumentos .itempanel { display: block; padding: 0; overflow: hidden; }
+html.sin-comps .tierpanel > :not(.panel-head), html.sin-aumentos .itempanel > :not(.panel-head), html.sin-comps .tierpanel h2, html.sin-comps #btnEditMode, html.sin-aumentos .itempanel .panel-head h3 { display: none; }
+html.sin-comps #panelComps .panel-head, html.sin-aumentos #panelAum > .panel-head { height: 100%; margin: 0; } html.sin-comps .head-actions { width: 100%; height: 100%; }
+html.sin-comps #togComps, html.sin-aumentos #togAum { width: 100%; height: 100%; min-height: 34px; gap: 10px; border-radius: 0; }
+html.sin-comps #togComps span, html.sin-aumentos #togAum span { display: block; font-size: 13px; font-weight: 600; }
+html.sin-comps #togComps svg, html.sin-aumentos #togAum svg { transform: rotate(180deg); }
+
+/* ---------- Botones de la ventana, cuando no hay borde ---------- */
+.win-btns { display: none; gap: 2px; margin-left: 4px; }
+html.sin-borde .win-btns { display: flex; }
+.win-btns button { width: 40px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+.win-btns button:hover { background: var(--hover); color: var(--text); } .win-btns .x:hover { background: #c42b1c; color: #fff; }
+.win-btns svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.win-btns button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ---------- Pantallas anchas: una sola vista que ocupa todo, sin bajar ---------- */
+@media (min-width: 1201px) {
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  .topbar, .legal { flex: none; } .topbar { padding-top: 8px; padding-bottom: 8px; }
+  .layout, html.sin-comps .layout, html.sin-aumentos .layout, html.sin-comps.sin-aumentos .layout {
+    --izq: 21%; --der: 17.5%; flex: 1; min-height: 0; height: auto; gap: 10px; padding: 10px 10px 8px;
+    grid-template: minmax(0, 1fr) / var(--izq) minmax(0, 1fr) var(--der); transition: grid-template-columns .3s cubic-bezier(.2,.8,.2,1); }
+  html.sin-comps .layout { --izq: 32px; } html.sin-aumentos .layout { --der: 32px; }
+  html.sin-comps.sin-aumentos .layout { --izq: 32px; --der: 32px; }
+  html.sin-comps #togComps, html.sin-aumentos #togAum { flex-direction: column; justify-content: flex-start; padding-top: 12px; }
+  html.sin-comps #togComps span, html.sin-aumentos #togAum span { writing-mode: vertical-rl; }
+  .legal { padding-bottom: 6px; }
+
+  /* comps: la lista baja hasta el fondo y las solapas S a X se reparten el alto */
+  html:not(.sin-comps) .tierpanel { display: flex; flex-direction: column; overflow: hidden; }
+  .tierpanel > * { flex: none; } .tierpanel > .list-box { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #tierlist { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; } #tierlist > * { flex: none; }
+  #tierlist > .vtier { flex: 1 0 260px; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+  .vtab { flex: 1; height: auto; } .vtier .tier-body { min-height: 0; overflow-y: auto; } .vtier .tier-body > .comp-chip { flex: 1 0 auto; max-height: 84px; padding: 5px; }
+  .tier-body .comp-chip .champ-circ { width: 42px; height: 42px; } .tier-body .comp-chip .cname { font-size: 14px; }
+
+  /* centro: el tablero toma todo lo que dejan libre los campeones, y los hexágonos el tamaño más grande que entra */
+  .center { overflow: hidden auto; gap: 10px; } .center > * { flex: none; } .tabs { margin-bottom: -11px; }
+  .center > .board-wrap { flex: 1 0 auto; grid-template: minmax(250px, 1fr) auto auto / 176px minmax(0, 1fr) auto; padding: 12px; }
+  .traits { min-height: 0; } .trait { flex: 0 1 46px; }
+  .board.board { container-type: size; padding: 0; }
+  .brow { --h: clamp(34px, min(calc((100cqw - 64px) / 7.6), calc((100cqh - 22px) / 4.02)), 150px); }
+  .cell .uname { font-size: clamp(10px, calc(var(--h) * .135), 15px); bottom: calc(var(--h) * .19); }
+  .cell .stars { font-size: clamp(13px, calc(var(--h) * .18), 20px); }
+  .board .cell .uitems img { width: clamp(14px, calc(var(--h) * .27), 30px); height: clamp(14px, calc(var(--h) * .27), 30px); }
+  .board-side { align-self: center; } .board-unlocks { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  .bitem { width: 42px; height: 42px; }
+  .pool-grid { grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); } .pool-grid .champ { max-width: 76px; }
+
+  /* aumentos e ítems: la lista de aumentos usa el alto que sobra */
+  html:not(.sin-aumentos) .itempanel { display: flex; flex-direction: column; overflow: hidden auto; } .itempanel > * { flex: none; }
+  .itempanel > .aug-wrap { flex: 1 0 200px; min-height: 0; display: flex; flex-direction: column; } .aug-wrap > * { flex: none; }
+  .aug-wrap > .augments { flex: 1; min-height: 0; } .aug-list { flex: 1; min-height: 0; max-height: none; }
+}
