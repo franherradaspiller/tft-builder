@@ -20,7 +20,10 @@ const HIDDEN = process.argv.includes('--hidden'); // así la abre Windows al ini
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'tft', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
-app.setAppUserModelId('io.github.franherradaspiller.tftbuilder'); // para que Windows muestre los avisos
+// Identidad para Windows (avisos y menú Inicio). La copia de prueba lleva otra: Electron le crea un acceso directo «Electron»
+// y, con la misma identidad, Windows muestra ese en el buscador en lugar de TFT Builder.
+const AUMI = 'io.github.franherradaspiller.tftbuilder' + (app.isPackaged ? '' : '.pruebas');
+app.setAppUserModelId(AUMI);
 app.on('second-instance', (e, argv) => { if (!argv.includes('--hidden')) showBuilder(); });
 
 const inData = f => path.join(app.getPath('userData'), f);
@@ -47,11 +50,18 @@ function sendState() {
   const s = settings();
   builder.webContents.send('estado', { version: app.getVersion(), updates: !!up, notices: notices(), settings: { abrirConTft: !!s.abrirConTft, avisosWindows: s.avisosWindows !== false, locked } });
 }
-// La primera vez que abre una versión nueva deja anotado que se actualizó
+// Si falta el acceso directo del menú Inicio, el buscador de Windows no encuentra la app: lo vuelve a crear
+function startMenuLink() {
+  if (!app.isPackaged || process.platform !== 'win32') return;
+  const link = path.join(app.getPath('appData'), 'Microsoft/Windows/Start Menu/Programs/TFT Builder.lnk');
+  try { if (!fs.existsSync(link)) shell.writeShortcutLink(link, 'create', { target: process.execPath, cwd: path.dirname(process.execPath), description: 'TFT Builder', icon: process.execPath, iconIndex: 0, appUserModelId: AUMI }); } catch { /* sin permiso */ }
+}
+// La primera vez que abre una versión nueva deja anotado que se actualizó (y repara el acceso directo una sola vez, por si lo borraron a propósito)
 function noteVersion() {
   const v = app.getVersion(), before = settings().ultimaVersion;
   if (before === v) return;
   saveSetting({ ultimaVersion: v });
+  startMenuLink();
   if (before) addNotice('instalada-' + v, `Updated to ${v}`, `You had ${before}.`);
 }
 

@@ -28,6 +28,16 @@ Start-Process "$PSScriptRoot\..\dist\TFT-Builder-Setup.exe" '/S' -Wait
 $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'TFT Builder.exe' | Select-Object -First 1 -ExpandProperty FullName
 if (!$exe) { throw 'FALLA no se instaló' }
 Write-Host "OK  instalada en $exe"
+# Menú Inicio: el acceso directo está, abre la app y lleva la identidad con la que la encuentra el buscador de Windows
+$acceso = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\TFT Builder.lnk"
+function Acceso($texto) {
+  if (!(Test-Path $acceso)) { throw "FALLA $texto`: no está el acceso directo" }
+  $a = (New-Object -ComObject WScript.Shell).CreateShortcut($acceso).TargetPath
+  $id = (New-Object -ComObject Shell.Application).Namespace((Split-Path $acceso)).ParseName('TFT Builder.lnk').ExtendedProperty('System.AppUserModel.ID')
+  if ($a -ne $exe -or $id -ne 'io.github.franherradaspiller.tftbuilder') { throw "FALLA $texto`: apunta a '$a' con identidad '$id'" }
+  Write-Host "OK  $texto"
+}
+Acceso 'queda en el menú Inicio'
 Get-Process 'TFT Builder' -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep 2
 Start-Process $exe
@@ -46,9 +56,11 @@ $datos = "$env:APPDATA\TFT Builder"
 if (!(Test-Path "$datos\comps19.js")) { throw 'FALLA no bajó las comps del día' }
 Write-Host 'OK  bajó las comps del día'
 Set-Content "$datos\ajustes.json" '{"abrirConTft":true}'
+Remove-Item $acceso
 Start-Process $exe '--hidden'
 Start-Sleep 8
 Espero 'nada visible' 'con "Open only with TFT" arranca oculta'
+Acceso 'si falta el acceso del menú Inicio, la app lo recupera'
 $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 if (!($run.PSObject.Properties.Value -match 'TFT Builder.exe.*--hidden')) { throw 'FALLA no quedó para arrancar con Windows' }
 Write-Host 'OK  queda para arrancar con Windows'
