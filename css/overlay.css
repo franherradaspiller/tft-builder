@@ -1,8 +1,8 @@
 /* Overlay de la app de escritorio: dos ventanas chicas y transparentes encima del juego, una con el tablero y otra (?p=items) con los ítems. Siempre oscuro. */
 :root {
   /* Blanco, negro y grises; en color solo las fotos, los ítems, los aumentos y el costo y las estrellas de los campeones (pedido de Juan).
-     El blanco puro es para lo que indica qué hacer o qué está elegido. */
-  --bg: rgba(12,12,12,.97); --panel2: #1d1d1d; --line: #343434; --text: #f0f0f0; --muted: #ababab; --accent: #fff; --tag: #fff;
+     El amarillo del logo de la página resalta lo que indica qué hacer o qué está elegido. */
+  --bg: rgba(12,12,12,.97); --panel2: #1d1d1d; --line: #343434; --text: #f0f0f0; --muted: #ababab; --accent: #f7dc62; --tag: #fff;
   --c1: #9aa4b1; --c2: #22c55e; --c3: #3b82f6; --c4: #a855f7; --c5: #eab308; --c7: #f97316;
   --hex: 47px; color-scheme: dark;
 }
@@ -26,7 +26,7 @@ img { display: block; }
 .ov-btn { transition: opacity .2s, visibility .2s; }
 .ov.locked .ov-btn:not(#ovLock) { opacity: 0; visibility: hidden; }
 .ov.locked #ovLock { color: var(--accent); }
-.ov-ring { position: absolute; z-index: 9; pointer-events: none; background: #fff; clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 9%, 8% 29%, 8% 71%, 50% 91%, 92% 71%, 92% 29%, 50% 9%); }
+.ov-ring { position: absolute; z-index: 9; pointer-events: none; background: var(--accent); clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 9%, 8% 29%, 8% 71%, 50% 91%, 92% 71%, 92% 29%, 50% 9%); }
 .ov-scan { position: absolute; z-index: 9; pointer-events: none; left: 0; right: 0; height: 3px; background: var(--accent); box-shadow: 0 0 14px 4px var(--accent); }
 
 .ov.idle { width: max-content; border-radius: 20px; }
@@ -97,7 +97,7 @@ img { display: block; }
 .tick { cursor: pointer; }
 .tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tick.got > .hexi, .tick.got > .its, .tick.got > .stars, .tick.got > img, .tick.got > span, .tick.got > b { opacity: .3; }
-.ck { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; pointer-events: none; }
+.ck { position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent); pointer-events: none; }
 .ck svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px #000); }
 .ck path { stroke-dasharray: 1; }
 .ov-now, .ov-tools { display: flex; align-items: center; flex: none; }
@@ -116,7 +116,7 @@ img { display: block; }
 .ov-menu .ov-head .ov-tabs button { padding: 5px 10px; }
 .m-row { display: flex; align-items: center; gap: 8px; height: 34px; padding: 6px 8px 0; }
 .m-row b { flex: 1; min-width: 0; color: var(--accent); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.m-row input { flex: 1; min-width: 0; height: 26px; padding: 0 9px; border: 1px solid #5a5a5a; border-radius: 6px; background: #0c0c0c; color: var(--accent); font: inherit; outline: none; }
+.m-row input { flex: 1; min-width: 0; height: 26px; padding: 0 9px; border: 1px solid #5a5a5a; border-radius: 6px; background: #0c0c0c; color: #fff; font: inherit; outline: none; }
 .m-row input:focus { border-color: var(--accent); } .m-row input::placeholder { color: var(--muted); }
 .m-row .ov-tabs button { padding: 4px 6px; }
 .m-main { height: 136px; margin-top: 6px; padding: 0 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a5a5a transparent; }
@@ -125,7 +125,7 @@ img { display: block; }
 .aug:hover, .aug:focus-visible { background: var(--line); }
 .aug img { width: 21px; height: 21px; }
 .aug b { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.aug.rec b { color: var(--accent); font-weight: 700; }
+.aug.rec b { color: #fff; font-weight: 700; }
 .aug small { color: var(--muted); } .aug.rec small { color: var(--accent); }
 .aug.on { background: var(--accent); } .aug.on b, .aug.on small { color: #0c0c0c; } .aug.on .tier { background: #0c0c0c; color: #fff; }
 .comp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
@@ -147,7 +147,7 @@ img { display: block; }
 .ov.prog .ov-head { display: none; }
 .ov-prog { display: flex; align-items: center; height: 32px; padding: 0 5px 0 12px; }
 .ov-prog button { -webkit-app-region: no-drag; }
-.ov-prog time { min-width: 38px; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ov-prog time { min-width: 38px; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ov-prog .ov-btn { font-size: 18px; line-height: 1; } .ov-prog .ov-btn svg { width: 14px; }
 #pNext { color: var(--accent); }
 .p-rounds { display: flex; width: 200px; }

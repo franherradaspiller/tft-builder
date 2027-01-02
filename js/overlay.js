@@ -64,7 +64,7 @@
     return Promise.race([a.finished.catch(() => {}), wait(ms + (opts.delay || 0) + 150)]);
   }
   const all = q => [...$('ov').querySelectorAll(q)];
-  const glow = (ms = 500) => anim($('ov'), [{ boxShadow: 'inset 0 0 0 2px #fff, inset 0 0 18px #fff' }, { boxShadow: 'inset 0 0 0 0 transparent, inset 0 0 0 transparent' }], ms);
+  const glow = (ms = 500) => anim($('ov'), [{ boxShadow: 'inset 0 0 0 2px var(--accent), inset 0 0 18px var(--accent)' }, { boxShadow: 'inset 0 0 0 0 transparent, inset 0 0 0 transparent' }], ms);
   // adornos que se van solos: anillo hexagonal y línea de luz
   function flash(cls, css, frames, ms, easing = OUT) {
     if (!shown || calm.matches) return;
@@ -82,7 +82,7 @@
     all('.key .tick').forEach((n, i) => anim(n, [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], 300, { delay: i * 25, easing: SPRING }));
   };
   const sweepRows = () => all('.ov-comps button').slice(0, 9).forEach((n, i) => anim(n,
-    [{ clipPath: 'inset(0 100% 0 0)', background: '#fff', filter: 'brightness(1.8)' }, { clipPath: 'inset(0)', background: 'transparent', filter: 'none' }], 320, { delay: i * 35 }));
+    [{ clipPath: 'inset(0 100% 0 0)', background: 'var(--accent)', filter: 'brightness(1.8)' }, { clipPath: 'inset(0)', background: 'transparent', filter: 'none' }], 320, { delay: i * 35 }));
   const dropRows = () => all('.ov-comps button').slice(0, 9).forEach((n, i) => anim(n,
     [{ transform: 'translateY(-14px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 320, { delay: i * 35, easing: SPRING }));
   // Marcas recién puestas: se dibuja el tilde y sale un hexágono; en un ítem, antes se juntan los componentes
