@@ -31,13 +31,10 @@ img { display: block; }
 .ov-scan { position: absolute; z-index: 9; pointer-events: none; left: 0; right: 0; height: 3px; background: var(--accent); box-shadow: 0 0 14px 4px var(--accent); }
 
 .ov.idle { width: max-content; border-radius: 20px; }
-/* se arrastra desde los puntitos */
-.ov-start { display: flex; align-items: center; padding: 3px 4px 3px 0; -webkit-app-region: drag; }
-.ov-start::before { content: ""; width: 8px; height: 16px; margin: 0 4px 0 12px; background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 4px 5.3px; }
-.ov-start button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px 0 10px; border-radius: 16px; background: var(--accent); color: #0c0c0c; font-weight: 700; -webkit-app-region: no-drag; }
+.ov-start { display: flex; align-items: center; padding: 3px 4px; }
+.ov-start button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px 0 10px; border-radius: 16px; background: var(--accent); color: #0c0c0c; font-weight: 700; }
 .ov-start svg { width: 15px; fill: currentColor; }
-.ov-head { display: flex; align-items: center; gap: 2px; padding: 4px 6px 4px 8px; background: var(--panel2); -webkit-app-region: drag; }
-.ov-head button { -webkit-app-region: no-drag; }
+.ov-head { display: flex; align-items: center; gap: 2px; padding: 4px 6px 4px 8px; background: var(--panel2); }
 .ov-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; text-align: left; height: 28px; }
 .ov-name span:not(.tier) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-name i { font-style: normal; color: var(--muted); }
@@ -81,13 +78,11 @@ img { display: block; }
 .its { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; justify-content: center; gap: 1px; }
 .its img { width: 15px; height: 15px; border-radius: 2px; border: 1px solid #000; }
 
-/* Ventana de los ítems: hasta tres campeones, cada uno con lo suyo. Se arrastra desde el fondo. */
-.ov.items { width: max-content; -webkit-app-region: drag; }
+/* Ventana de los ítems: hasta tres campeones, cada uno con lo suyo.  */
+.ov.items { width: max-content; }
 .ov.items .ov-head { display: none; }
-.ov.locked, .ov.items.locked { -webkit-app-region: no-drag; }
 .ov-keys { display: flex; gap: 5px; padding: 6px; }
 .key { width: 76px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.key .tick { -webkit-app-region: no-drag; }
 .key-ch { position: relative; width: 38px; }
 .key-ch .foto { width: 38px; height: 38px; padding: 2px; border-radius: 7px; overflow: hidden; }
 .key-ch .foto img { width: 100%; height: 100%; border-radius: 5px; object-fit: cover; background: #242527; }
@@ -161,7 +156,7 @@ img { display: block; }
 .m-all:hover { color: var(--text); } .m-all i { font-style: normal; transition: transform .2s; } .m-all[aria-expanded="true"] i { transform: rotate(90deg); }
 
 /* Componentes: los que faltan, abajo de los ítems, y el menú para marcar cuántos hay */
-.ov-need { display: flex; align-items: center; gap: 5px; width: 100%; height: 34px; padding: 0 7px 4px; font-size: 11px; color: var(--muted); -webkit-app-region: no-drag; }
+.ov-need { display: flex; align-items: center; gap: 5px; width: 100%; height: 34px; padding: 0 7px 4px; font-size: 11px; color: var(--muted); }
 .ov-need span { position: relative; flex: none; } .ov-need img, .ov-need .noimg { width: 25px; height: 25px; border-radius: 4px; }
 .ov-need em { position: absolute; right: -3px; bottom: -3px; min-width: 13px; padding: 0 2px; border-radius: 4px; background: var(--tag); color: #0c0c0c; font: 700 10px/13px system-ui, "Segoe UI", sans-serif; text-align: center; }
 .have-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
@@ -171,34 +166,35 @@ img { display: block; }
 .have img, .have .noimg { width: 29px; height: 29px; border-radius: 5px; } .have b { font-size: 13px; font-variant-numeric: tabular-nums; }
 .have.full { border-color: var(--accent); } .have.full b { color: var(--accent); }
 
-/* Double Up: la comp del compañero en fotos chicas, al lado de la catapulta. Entra entre la banca y los nombres de los jugadores. */
-.ov.duo { width: 150px; -webkit-app-region: drag; }
+/* Double Up: la comp del compañero en una lista chica, al lado de la catapulta. Entra entre la banca y los nombres de los jugadores. */
+.ov.duo { width: 154px; }
 .ov.duo .ov-head { display: none; }
 .ov-duo header { display: flex; align-items: center; height: 21px; padding: 0 3px 0 7px; background: var(--panel2); }
 .ov-duo header b { flex: 1; min-width: 0; font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-duo button, .ov-duo .d-list { -webkit-app-region: no-drag; }
 #dChange { width: 18px; height: 18px; color: var(--muted); } #dChange:hover { color: var(--text); }
-.d-list { height: 125px; overflow-y: auto; padding: 3px; }
-.d-row { display: flex; align-items: center; gap: 2px; width: 100%; height: 30px; padding: 0 2px; border-radius: 6px; } .d-row:hover { background: var(--line); }
-.d-row .tier { min-width: 15px; padding: 0; margin-right: 2px; font-size: 11px; line-height: 16px; }
-.d-units { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px 4px 5px 6px; }
-.ov-duo .foto { flex: none; width: 29px; height: 29px; padding: 2px; border-radius: 6px; overflow: hidden; }
-.d-units .foto { width: 32px; height: 32px; }
-.ov-duo .foto img, .ov-duo .foto span { width: 100%; height: 100%; border-radius: 4px; object-fit: cover; background: #242527; }
-.ov-duo .foto span { display: grid; place-items: center; font-size: 7px; line-height: 1; text-align: center; overflow: hidden; }
+.d-list, .d-champs { padding: 3px; } .d-list { height: 150px; overflow-y: auto; }
+.d-row, .d-champ { display: flex; align-items: center; gap: 5px; width: 100%; padding: 0 4px; border-radius: 5px; font-size: 11.5px; text-align: left; white-space: nowrap; }
+.d-row { height: 24px; } .d-row:hover { background: var(--line); } .d-champ { height: 18px; }
+.d-row b, .d-champ b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.d-row .tier { min-width: 15px; padding: 0; font-size: 10.5px; line-height: 15px; }
+.ov-duo .foto { flex: none; width: 21px; height: 21px; padding: 1.5px; border-radius: 5px; overflow: hidden; } .d-champ .foto { width: 17px; height: 17px; }
+.ov-duo .foto img, .ov-duo .foto span { width: 100%; height: 100%; border-radius: 4px; object-fit: cover; background: #242527; } .ov-duo .foto span { font-size: 0; }
+.coin { display: flex; align-items: center; gap: 3px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.coin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f7dc62; box-shadow: inset 0 0 0 1.5px #b98212; }
 .ov.locked #dChange { visibility: hidden; }
 
 /* Progreso de la partida: finito, centrado debajo de la barra de rondas de TFT. Lo mueve el jugador. */
-.ov.prog { width: max-content; border-radius: 17px; -webkit-app-region: drag; }
+.ov.prog { width: max-content; border-radius: 17px; }
 .ov.prog .ov-head { display: none; }
 .ov-prog { display: flex; align-items: center; height: 32px; padding: 0 5px 0 12px; }
-.ov-prog button { -webkit-app-region: no-drag; }
 .ov-prog time { min-width: 38px; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ov-prog .ov-btn svg { width: 14px; }
 /* flechas de ronda: en un círculo amarillo claro, para encontrarlas de un vistazo */
 #pBack, #pNext { width: 23px; height: 23px; border-radius: 50%; background: #ffeb8a; color: #0c0c0c; } #pBack:hover, #pNext:hover { background: #fff6c8; color: #0c0c0c; }
 #pBack svg, #pNext svg { stroke-width: 3.2; } #pBack:disabled, #pNext:disabled { opacity: .3; background: #ffeb8a; }
 #pBack { margin: 0 3px 0 4px; } #pNext { margin: 0 2px 0 3px; }
+/* cuenta regresiva de la ronda; en los últimos segundos se enciende */
+.p-left { width: 32px; text-align: center; color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; } .p-left.soon { color: var(--accent); }
 #pHold svg { fill: currentColor; stroke: none; } #pHold[aria-pressed="true"] { color: var(--accent); }
 .p-rounds { display: flex; width: 200px; }
 .p-rounds button { width: 27px; height: 30px; display: grid; place-items: center; color: #94969a; }
@@ -214,6 +210,8 @@ img { display: block; }
 .p-say.soon { color: #0c0c0c; background: var(--accent); border-radius: 9px; height: 20px; font-weight: 700; text-align: center; }
 .p-auto { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); transform-origin: 0 50%; }
 .p-duo { height: 22px; padding: 0 9px; border: 1px solid #64666b; border-radius: 11px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.p-end { width: 50px; height: 22px; margin-left: 5px; border: 1px solid #64666b; border-radius: 11px; color: #fff; font-size: 11px; font-weight: 700; } .p-end:hover { border-color: #fff; }
+.p-end.sure { border-color: #fff; background: #fff; color: #0c0c0c; }
 .p-duo[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0c0c0c; }
 /* sin barras de desplazamiento en ningún lado (pedido de Juan): se sigue bajando con la rueda */
 * { scrollbar-width: none !important; }

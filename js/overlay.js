@@ -216,7 +216,7 @@
   };
   function setMoment(m) { moment = m; set('tft-overlay-menu', m); }
   // Cada ronda empieza a contar cuando se llega a ella; si pasó sola, desde cuando tendría que haber empezado
-  function goTo(id, at = Date.now()) { round = id; roundAt = at; autoAt = 0; set('tft-overlay-ronda', id); setMoment(stopAt(id) || (moment === 'parts' ? 'parts' : '')); render(); tickRound(); }
+  function goTo(id, at = Date.now()) { round = id; roundAt = at; autoAt = 0; more = false; set('tft-overlay-ronda', id); setMoment(stopAt(id) || (moment === 'parts' ? 'parts' : '')); render(); tickRound(); }
 
   // ---- Pasa de ronda sola. La app no ve el juego: cuenta el tiempo que suele durar cada ronda (elegir y pelear juntos).
   // Una ronda común dura alrededor de un minuto (62 s de mediana en 110.000 partidas, tftsense.gg, menos 2 s que sacó el parche 18.4).
@@ -227,6 +227,7 @@
   const lengthKey = id => (id[0] === '1' ? 'first' : id === '2-1' ? 'aug1' : AUG_AT.includes(id) ? 'aug' : id.endsWith('-4') ? 'car' : stopAt(id) === 'duo' ? 'duo' : 'round');
   const learned = () => { try { return JSON.parse(get('tft-overlay-duracion', '{}')) || {}; } catch { return {}; } };
   const lengthOf = id => { const k = lengthKey(id), v = +learned()[k]; return v > 0 ? Math.min(LENGTH[k] * 1.5, Math.max(LENGTH[k] * .6, v)) : LENGTH[k]; };
+  let more = false; // pidió más tiempo en esta ronda: el aviso queda a la vista para poder sumar otra vez
   let roundAt = Date.now(), autoAt = 0, held = !!get('tft-overlay-freno', ''); // held: el jugador frenó el avance automático
   function renderHold() {
     const b = $('pHold'); b.setAttribute('aria-pressed', String(held));
@@ -247,13 +248,14 @@
   }
   function tickRound() {
     if (!PROG) return;
-    const end = step(round, 1) === round, left = lengthOf(round) + GRACE - (Date.now() - roundAt) / 1000, soon = playing && !held && !end && left <= WARN;
+    const end = step(round, 1) === round, left = lengthOf(round) + GRACE - (Date.now() - roundAt) / 1000, soon = playing && !held && !end && (more || left <= WARN);
     $('pAuto').hidden = !soon;
+    $('pLeft').textContent = playing && !held && !end ? `${Math.max(0, Math.ceil(left))}s` : ''; $('pLeft').classList.toggle('soon', soon); // frenada o en la última ronda no cuenta
     if (soon && left <= 0) { const at = roundAt + lengthOf(round) * 1000, late = Date.now() - at > 30000; goTo(step(round, 1), late ? undefined : at); autoAt = Date.now(); return; }
     if (soon) {
-      $('pAuto').style.transform = `scaleX(${Math.max(0, left / WARN)})`;
-      $('pSay').textContent = `${step(round, 1)} in ${Math.ceil(left)} s · Wait`; $('pSay').title = 'Moving to the next round by itself. Click to wait 20 seconds more';
-      $('pSay').classList.add('soon'); $('pSay').onclick = () => { roundAt += (20 - left) * 1000; renderProg(); tickRound(); };
+      $('pAuto').style.transform = `scaleX(${Math.min(1, Math.max(0, left / WARN))})`;
+      $('pSay').textContent = `${step(round, 1)} in ${Math.ceil(left)} s · +5 s`; $('pSay').title = 'Moving to the next round by itself. Each click adds 5 seconds';
+      $('pSay').classList.add('soon'); $('pSay').onclick = () => { roundAt += 5000; more = true; tickRound(); };
     } else if ($('pSay').classList.contains('soon')) renderProg();
   }
   const glyph = k => { const b = el('span'); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[k]}</svg>`; return b.firstChild; };
@@ -408,8 +410,8 @@
     if (moment === 'aug' && allAug) { $('mRarity').hidden = false; tabs($('mRarity'), [['all', 'All'], ['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prism.']], rarity, k => { rarity = k; renderMenu(); $('mMain').scrollTop = 0; }); }
     fillMenu();
   }
-  // ---- Double Up: ventanita al lado de la catapulta. Primero se elige la comp del compañero (una fila de fotos por comp)
-  // y después quedan solo sus campeones, los principales adelante. La elige el jugador: no sale del juego.
+  // ---- Double Up: ventanita al lado de la catapulta. Primero se elige la comp del compañero (foto del principal y nombre)
+  // y después quedan sus campeones uno abajo del otro, con nombre y costo, los principales adelante. La elige el jugador: no sale del juego.
   function partnerUnits(p) {
     const key = keyUnits(p, lateUnits(p)).map(u => u.id), at = u => (key.includes(u.id) ? key.indexOf(u.id) : 9);
     return lateUnits(p).filter((u, i, a) => a.findIndex(x => x.id === u.id) === i).sort((a, b) => at(a) - at(b) || champs[b.id].cost - champs[a.id].cost);
@@ -418,12 +420,13 @@
   function renderDuo() {
     const p = find(partner);
     $('dSay').textContent = p ? p.name : "Partner's comp"; $('dSay').title = p ? p.name : ''; $('dChange').hidden = !p;
-    if (p) return $('dMain').replaceChildren(el('div', 'd-units', ...partnerUnits(p).map(face)));
+    if (p) return $('dMain').replaceChildren(el('div', 'd-champs', ...partnerUnits(p).map(u => { const r = el('div', 'd-champ', face(u), el('b', '', champs[u.id].name), el('span', 'coin', String(champs[u.id].cost))); r.title = `${champs[u.id].name}, cost ${champs[u.id].cost}`; return r; })));
     const seen = new Set(), rows = [...mine(), ...FIXED].filter(x => {
       const k = lateUnits(x).map(u => u.id).sort().join(); // la misma comp en dos páginas va una sola vez
       return k && !seen.has(k) && seen.add(k);
     }).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier)).map(x => {
-      const b = el('button', 'd-row', el('span', 'tier', x.tier || '–'), ...partnerUnits(x).slice(0, 4).map(u => { const f = face(u); f.title = ''; f.querySelectorAll('img').forEach(i => { i.title = ''; i.loading = 'lazy'; }); return f; }));
+      const b = el('button', 'd-row', el('span', 'tier', x.tier || '–'), face(partnerUnits(x)[0]), el('b', '', x.name));
+      b.querySelectorAll('.foto, img').forEach(i => { i.title = ''; i.loading = 'lazy'; });
       b.title = x.name; b.setAttribute('aria-label', x.name); b.onclick = () => setPartner(x.id);
       return b;
     });
@@ -526,7 +529,7 @@
 
   // La ventana de la app sigue el tamaño del contenido. El tamaño va exacto con la pantalla, como la interfaz de TFT:
   // de ahí solo se puede achicar, porque más grande taparía el juego.
-  const SCREEN = app ? Math.min(screen.width / 1920, screen.height / 1080) : 1;
+  const SCREEN = app ? Math.min(screen.width / 1920, screen.height / 1080) * (BOARD ? .95 : 1) : 1; // el tablero, apenas más chico: así no toca el marco de los jugadores
   const readScale = () => Math.min(1, Math.max(.6, +get('tft-overlay-escala', '') || 1));
   const readZoom = () => SCREEN * readScale();
   let zoom = readZoom(), holds = 0, sent = [0, 0];
@@ -603,6 +606,10 @@
   $('pBack').onclick = () => byHand(-1); $('pNext').onclick = () => byHand(1); $('pHold').onclick = toggleHold;
   $('pFind').onclick = () => { set('tft-overlay-todos', moment === 'aug' ? '' : '1'); setMoment(moment === 'aug' ? '' : 'aug'); };
   $('pDuo').onclick = () => { duo = !duo; set('tft-overlay-duo', duo ? '1' : ''); setMoment(stopAt(round)); render(); };
+  // Terminar la partida: pide un segundo toque, para no perder las marcas por un clic sin querer
+  let endT = 0;
+  const askEnd = on => { clearTimeout(endT); $('pEnd').classList.toggle('sure', on); $('pEnd').textContent = on ? 'Sure?' : 'End'; if (on) endT = setTimeout(askEnd, 3000, false); };
+  $('pEnd').onclick = () => { const sure = $('pEnd').classList.contains('sure'); askEnd(!sure); if (sure && app) app.match(); };
   if (PROG) setInterval(() => { if (playing) { clock(); tickRound(); } }, 500);
   const OPS = [1, .8, .6, .4];
   let op = +get('tft-overlay-opacidad', '1') || 1;
@@ -619,7 +626,7 @@
         since = Date.now(); set('tft-overlay-inicio', since); round = '1-1'; set('tft-overlay-ronda', round); setMoment(''); set('tft-overlay-aumentos', '[]');
         partner = ''; set('tft-overlay-socio', ''); // otra partida, otro compañero
         saveParts({}); got.clear(); saveGot(); setMini(false); listOpen = !find(compId); imported = ''; $('ovNote').hidden = true; } // partida nueva: sin marcas; sin comp, se elige ahí
-      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; } return render(); }
+      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; more = false; } return render(); }
       grow(render); if (on) popIn();
     });
     app.onLock(on => {

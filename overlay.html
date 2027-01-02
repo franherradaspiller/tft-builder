@@ -11,7 +11,7 @@
   <div class="ov-start" id="ovStart" hidden><button id="ovGo" title="Start match: show the overlay (Ctrl+Shift+O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Start match</button></div>
   <header class="ov-head" id="ovHead">
     <button class="ov-name" id="ovName" title="Choose a comp" aria-expanded="false"></button>
-    <div class="ov-grip" title="Drag to move" aria-hidden="true"></div>
+    <div class="ov-grip" aria-hidden="true"></div>
     <div class="ov-now" id="ovNow"><div class="ov-tabs" id="ovStages"></div><button class="ov-import" id="ovImport" title="Import this comp to TFT: copies its team code" hidden>Import</button><span id="ovGot" title="Click what you already have"></span></div>
     <div class="ov-tools" id="ovTools" hidden>
     <button class="ov-btn" id="ovImport2" title="Import this comp to TFT: copies its team code" aria-label="Import this comp to TFT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
@@ -55,11 +55,13 @@
     <button class="ov-btn" id="pBack" title="Previous round" aria-label="Previous round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="p-rounds" id="pRounds"></div>
     <button class="ov-btn" id="pNext" title="Next round" aria-label="Next round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <span class="p-left" id="pLeft" title="Seconds until the bar moves to the next round by itself (estimated)"></span>
     <button class="ov-btn" id="pHold"></button>
     <button class="p-say" id="pSay"></button>
     <span class="p-auto" id="pAuto" aria-hidden="true" hidden></span>
     <button class="ov-btn" id="pFind" title="Find an augment" aria-label="Find an augment"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
     <button class="p-duo" id="pDuo" title="Double Up: also stop when it is time to send something to your partner">Duo</button>
+    <button class="p-end" id="pEnd" title="End the match: clears the marks and hides the panels">End</button>
   </nav>
 </div>
 <script src="data/set19.js"></script>
