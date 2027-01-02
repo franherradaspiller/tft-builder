@@ -201,7 +201,7 @@
   // Aumentos en 2-1, 3-2 y 4-2; carrusel en la 4 de cada etapa; en Double Up, la armería para mandarle algo
   // al compañero es en la 3 para uno y en la 6 para el otro, de la etapa 3 a la 7.
   const STAGES = 7, lastOf = s => (s === 1 ? 4 : 7), AUG_AT = ['2-1', '3-2', '4-2'];
-  const SAY = { aug: 'Pick an augment', car: 'Carousel', duo: 'Send to partner' }, TAB = { aug: 'Augments', car: 'Carousel', parts: 'Items', duo: 'Send' };
+  const SAY = { aug: 'Pick an augment', car: 'Carousel', duo: 'Send to partner' }, TAB = { comp: 'Comp', items: 'Items', aug: 'Augments', duo: 'Send' };
   const GLYPH = {
     aug: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>', car: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>',
     duo: '<path d="M4 12h14M12 6l6 6-6 6"/>', pve: '<path d="M6 6l12 12M18 6L6 18"/>', pvp: '<circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
@@ -325,8 +325,22 @@
   }
   const face = u => { const f = el('div', 'foto cost-' + champs[u.id].cost, namedPic(u.id)); f.title = champs[u.id].name; return f; };
   const fold = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9+ ]/g, '');
+  // Qué tipo de aumento salió en cada ronda: lo dice el jugador, la app no lo ve. Con eso se recomiendan los de ese tipo para la comp.
+  const KINDS = [['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prismatic']];
+  const augRound = () => AUG_AT.filter(id => id <= round).pop() || AUG_AT[0];
+  const kinds = () => { try { return JSON.parse(get('tft-overlay-tipos', '{}')) || {}; } catch { return {}; } };
+  const setKind = k => { set('tft-overlay-tipos', JSON.stringify({ ...kinds(), [augRound()]: k })); render(); $('mMain').scrollTop = 0; anim($('mMain'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 200); };
+  function askKind() {
+    $('mSay').textContent = `${augRound()} · Which augments did you get?`; $('mSay').title = ''; $('mFoot').textContent = 'Pick the type you see in the game and you get the best ones for your comp.'; $('mFoot').title = '';
+    return [el('div', 'ask-kind', ...KINDS.map(([k, name]) => { const b = el('button', 'k-' + k, el('i'), el('b', '', name)); b.onclick = () => setKind(k); return b; }))];
+  }
+  function kindRows(c, kind) {
+    const list = augOrder(c).filter(x => x.a.rarity === kind).slice(0, 10), like = list.some(x => x.guide) && guideOf(c).like;
+    $('mSay').textContent = !c ? 'Best by tier' : like ? `From a similar comp: ${like.name}` : `For ${c.name}`; $('mSay').title = $('mSay').textContent;
+    return [el('div', 'aug-grid', ...augButtons(list, false))];
+  }
   function augRows(c) {
-    if (!allAug) return guideRows(c);
+    if (!allAug) { const k = kinds()[augRound()]; return k ? kindRows(c, k) : askKind(); }
     const q = fold(find1.trim());
     const rows = augOrder(c).filter(x => (rarity === 'all' || x.a.rarity === rarity) && (!q || fold(x.a.name).includes(q)));
     return rows.length ? augButtons(rows.slice(0, q ? 60 : 40), true) : [el('div', 'empty', 'No augments with that name.')];
@@ -347,15 +361,6 @@
       return b;
     });
   }
-  // Cerrado: solo los de la guía de la comp elegida (o de la más parecida, si la suya no trae)
-  function guideRows(c) {
-    const { list, like } = guideOf(c), ids = list.filter(id => AUG.augments[id]);
-    $('mSay').textContent = !c ? 'Augments' : like ? `From a similar comp: ${like.name}` : `For ${c.name}`; $('mSay').title = $('mSay').textContent;
-    $('mFoot').textContent = $('mFoot').title = '';
-    if (!ids.length) return [el('div', 'empty', c ? 'This comp has no augment guide.' : 'Choose a comp on the board to see its augments.')];
-    const byRec = Object.fromEntries(augOrder(c).map(x => [x.id, x]));
-    return [el('div', 'aug-grid', ...augButtons(ids.map(id => byRec[id]), false))];
-  }
   function carRows(c) {
     const all6 = c ? needs(c, true).filter(o => o.left > 0) : [], list = all6.slice(0, 6);
     $('mFoot').textContent = list.length ? 'Ordered by what your main champions need first. If a champion of your comp carries one of these, take that one.' : '';
@@ -366,9 +371,11 @@
   // Cuántos componentes hay de los que pide la comp. Los ítems armados se tildan en la ventanita de la izquierda.
   function partRows(c) {
     const list = c ? needs(c, true) : [];
-    $('mFoot').textContent = list.length ? 'Click a component when you get it. Finished items: tick them on the left and their components stop counting.' : '';
+    $('mFoot').textContent = list.length ? 'Click what you get. When you finish an item, its components stop counting.' : '';
     if (!list.length) return [el('div', 'empty', c ? (needs(c).length ? 'All the items of this comp are done.' : 'This comp has no items set.') : 'Choose a comp on the board first.')];
-    return [el('div', 'have-grid', ...list.slice(0, 12).map(o => {
+    const keys = keyUnits(c, lateUnits(c)).map(u => el('div', 'i-key', el('div', 'foto cost-' + champs[u.id].cost, namedPic(u.id)),
+      ...u.items.filter(i => items[i]).slice(0, 3).map((i, n) => tickable(el('div', 'i-item', itemPic(i)), `${u.id}:${n}:${i}`, `${items[i].name} (${champs[u.id].name})`))));
+    return [el('div', 'i-keys', ...keys), el('div', 'have-grid', ...list.slice(0, 12).map(o => {
       const add = d => { const p = parts(); p[o.id] = Math.min(9, Math.max(0, (p[o.id] || 0) + d)); saveParts(p); fillMenu(); };
       const plus = el('button', 'plus', itemPic(o.id), el('b', '', `${o.have}/${o.count}`)), less = el('button', 'less', '−');
       plus.title = `${items[o.id].name}: you have ${o.have}, the comp asks for ${o.count}`; plus.setAttribute('aria-label', plus.title); plus.onclick = () => add(1);
@@ -397,17 +404,17 @@
   }
   function fillMenu() {
     const c = find(compId), p = find(partner), ask = moment === 'duo' && (!p || choosing), typed = (moment === 'aug' && allAug) || ask;
-    $('mFind').hidden = !typed; $('mSay').hidden = typed; $('mRarity').hidden = !(moment === 'aug' && allAug);
+    $('mFind').hidden = !typed; $('mSay').hidden = typed; $('mRarity').hidden = !(moment === 'aug' && (allAug || kinds()[augRound()]));
     $('mAll').hidden = moment !== 'aug'; $('mAll').setAttribute('aria-expanded', String(allAug)); $('mMain').classList.toggle('short', moment === 'aug');
     $('mFind').placeholder = ask ? "Your partner's comp…" : 'Find an augment…'; if ($('mFind').value !== find1) $('mFind').value = find1;
-    $('mSay').textContent = moment === 'car' ? 'Take the first one you can reach' : moment === 'parts' ? 'Components you have / the comp asks for' : p ? `Send: ${p.name}` : '';
+    $('mSay').textContent = moment === 'car' ? 'Take the first one you can reach' : moment === 'parts' ? (c ? `Items for ${c.name}` : 'Items') : p ? `Send: ${p.name}` : '';
     const change = $('mChange'); if (change) change.remove();
     if (moment === 'duo' && !ask) { const b = el('button', 'm-change', 'Change'); b.id = 'mChange'; b.onclick = () => { choosing = true; fillMenu(); }; $('mSay').after(b); }
     $('mMain').replaceChildren(...{ aug: augRows, car: carRows, parts: partRows, duo: duoRows }[moment](c));
   }
   function renderMenu() {
-    tabs($('mTabs'), ['aug', 'car', 'parts', ...(duo || moment === 'duo' ? ['duo'] : [])].map(k => [k, TAB[k]]), moment, k => { openMenu(k); });
     if (moment === 'aug' && allAug) { $('mRarity').hidden = false; tabs($('mRarity'), [['all', 'All'], ['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prism.']], rarity, k => { rarity = k; renderMenu(); $('mMain').scrollTop = 0; }); }
+    else if (moment === 'aug' && kinds()[augRound()]) { $('mRarity').hidden = false; tabs($('mRarity'), [['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prism.']], kinds()[augRound()], setKind); }
     fillMenu();
   }
   // ---- Double Up: ventanita al lado de la catapulta. Primero se elige la comp del compañero (foto del principal y nombre)
@@ -433,6 +440,12 @@
     $('dMain').replaceChildren(el('div', 'd-list', ...rows));
   }
 
+  // Solapas del panel. En la ronda del carrusel, la de ítems muestra qué agarrar.
+  function goTab(k) {
+    if (mini) setMini(false);
+    if (k !== 'comp') return openMenu(k === 'items' ? (stopAt(round) === 'car' ? 'car' : 'parts') : k);
+    closeMenu();
+  }
   function openMenu(k) { allAug = false; find1 = ''; choosing = false; setMoment(k); render(); $('mMain').scrollTop = 0; }
   const typing = on => app && app.typing && app.typing(on); // en la app, mientras se escribe la ventana toma el teclado
   function closeMenu() { typing(false); setMoment(''); grow(render); anim($('ovBody'), [{ opacity: 0 }, { opacity: 1 }], 160); }
@@ -503,14 +516,15 @@
     }
     const menuOn = playing && !!moment;
     $('ovMenu').hidden = !menuOn; if (menuOn) renderMenu();
-    empty = !playing; $('ovHead').hidden = !playing || menuOn;
+    empty = !playing; $('ovHead').hidden = !playing; $('ovNav').hidden = tools; $('ovSub').hidden = mini || !playing || menuOn;
+    tabs($('ovNav'), ['comp', 'items', 'aug', ...(duo || moment === 'duo' ? ['duo'] : [])].map(k => [k, TAB[k]]), { '': 'comp', car: 'items', parts: 'items' }[moment] ?? moment, goTab);
     $('ovName').replaceChildren(...(c ? [el('span', 'tier', c.tier || '–'), el('span', '', c.name)] : [el('span', '', 'Choose a comp')]), el('i', '', '▾'));
     $('ovName').setAttribute('aria-expanded', String(listOpen));
     $('ovList').hidden = mini || !listOpen || !playing || menuOn;
     $('ovBody').hidden = mini || listOpen || !c || !playing || menuOn;
     $('ovBigger').disabled = readScale() >= 1; $('ovSmaller').disabled = readScale() <= .6;
     $('ovTools').hidden = !tools; $('ovMore').setAttribute('aria-expanded', String(tools));
-    $('ovNow').hidden = tools || mini || listOpen || !c;
+    $('ovNow').hidden = listOpen || !c;
     // al empezar (etapa 1) el botón va a la vista; usado, o más adelante, queda en «⋯»
     const offer = !!c && round[0] === '1' && imported !== compId;
     $('ovImport').hidden = !offer; $('ovGot').hidden = offer; $('ovImport2').hidden = !c;
@@ -636,7 +650,6 @@
   $('ovName').onclick = () => { if (mini) toggleMini(false); else if (listOpen) closeList(); else openList(); };
   $('ovMore').onclick = () => { tools = !tools; render(); anim($(tools ? 'ovTools' : 'ovNow'), [{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], 300, { easing: SPRING }); };
   $('ovImport').onclick = $('ovImport2').onclick = importComp; $('ovNote').onclick = () => { const act = noteAct; if (!act) return hideNote(); clearTimeout(noteT); $('ovNote').hidden = true; act(); };
-  $('ovParts').onclick = () => openMenu('parts');
   $('ovNeed').onclick = () => { setMoment(moment === 'parts' ? '' : 'parts'); render(); };
   if (BOARD) setInterval(askItems, 5000);
   $('ovReset').onclick = () => { if (!got.size && !Object.values(parts()).some(n => n)) return; saveParts({}); got.clear(); saveGot(); fadeMarks(); };
@@ -647,7 +660,6 @@
     const b = e.target.closest('button');
     if (b && !b.disabled) anim(b, [{ transform: 'none' }, { transform: 'scale(.8)', offset: .35 }, { transform: 'none' }], 300, { easing: SPRING });
   });
-  $('mClose').onclick = closeMenu;
   $('mAll').onclick = () => { allAug = !allAug; find1 = ''; typing(false); renderMenu(); $('mMain').scrollTop = 0; anim($('mMain'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 200); };
   $('dChange').onclick = () => setPartner('');
   $('mFind').oninput = () => { find1 = $('mFind').value; fillMenu(); $('mMain').scrollTop = 0; };
@@ -668,13 +680,12 @@
   const fade = to => { const old = op; op = to; paint(); scan(); anim($('ov'), [{ opacity: old }, { opacity: op }], 380); };
   $('ovOpacity').onclick = () => { const to = OPS[(OPS.indexOf(op) + 1) % OPS.length]; set('tft-overlay-opacidad', to); fade(to); };
   if (app) {
-    $('ovLock').onclick = () => app.lock();
     $('ovClose').onclick = $('ovGo').onclick = () => app.match();
     app.onMatch(async on => {
       if (on === playing) return;
       playing = on;
       if (on && BOARD) {
-        since = Date.now(); set('tft-overlay-inicio', since); round = '1-1'; set('tft-overlay-ronda', round); setMoment(''); set('tft-overlay-aumentos', '[]');
+        since = Date.now(); set('tft-overlay-inicio', since); round = '1-1'; set('tft-overlay-ronda', round); setMoment(''); set('tft-overlay-aumentos', '[]'); set('tft-overlay-tipos', '{}');
         partner = ''; set('tft-overlay-socio', ''); // otra partida, otro compañero
         saveParts({}); got.clear(); saveGot(); setMini(false); listOpen = !find(compId); imported = ''; $('ovNote').hidden = true; } // partida nueva: sin marcas; sin comp, se elige ahí
       if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; more = false; } return PROG && shown && !calm.matches ? morph() : render(); }
@@ -684,8 +695,6 @@
     app.onLock(on => {
       if (on === $('ov').classList.contains('locked')) return;
       $('ov').classList.toggle('locked', on); // los botones se funden por CSS
-      const up = { transform: 'translateY(-4px)' }, down = { transform: 'none' };
-      anim($('ovLock').querySelector('path'), on ? [up, down] : [down, up, down], 240);
     });
     // De qué borde cuelga la ventana, para que al crecer el contenido quede quieto en la pantalla
     app.onAnchor((right, bottom) => { if (PROG) return; document.body.classList.toggle('a-right', right); document.body.classList.toggle('a-bottom', bottom); });
@@ -696,11 +705,11 @@
     app.onVisible(async on => {
       last = on;
       const o = $('ov'), run = frames => hold(() => anim(o, frames, 400, { easing: on ? SPRING : 'ease-in-out', fill: on ? 'backwards' : 'both' }), 30);
-      if (on) { shown = true; o.getAnimations().forEach(a => a.cancel()); o.style.visibility = ''; return run([sunk, { transform: 'none', opacity: op }]); }
+      if (on) { shown = true; o.getAnimations().forEach(a => a.cancel()); o.style.visibility = ''; if (BOARD) render(); return run([sunk, { transform: 'none', opacity: op }]); }
       await run([{ transform: 'none', opacity: op }, { transform: 'translateY(-14px)', opacity: op, offset: .35 }, sunk]);
       if (!last) { shown = false; o.style.visibility = 'hidden'; }
     });
-  } else { $('ovLock').hidden = true; $('ovClose').hidden = true; }
+  } else $('ovClose').hidden = true;
 
   // El builder (otra ventana) avisa por localStorage: comp elegida o cambios en «My comps»
   // y las dos ventanas del overlay se avisan igual marcas, etapa, tamaño y transparencia.
