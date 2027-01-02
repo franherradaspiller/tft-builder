@@ -233,3 +233,17 @@ img { display: block; }
 .aug-grid .aug b { font-weight: 500; } .aug-grid .aug.rec:not(.on) b { color: var(--accent); font-weight: 600; }
 .have .less:disabled { visibility: hidden; } .ask-kind { height: calc(100% - 4px); }
 .ov.prog .ov-sub, .ov.items .ov-sub, .ov.duo .ov-sub { display: none; }
+
+/* Ronda de aumentos: menú al medio, debajo de la barra. De alto entra justo entre la barra y las cartas del juego (98 a 264 de 1080). */
+.ov.pick { width: 700px; padding: 7px 9px; background: rgba(25,26,28,.93); border-color: #5b5d62; border-radius: 12px; } .ov.pick .ov-head, .ov.pick .ov-sub { display: none; }
+.ov-pick header { display: flex; align-items: center; gap: 8px; height: 25px; margin-bottom: 4px; } #kSay { flex: 1; min-width: 0; color: var(--accent); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#kFind { width: 130px; height: 24px; padding: 0 9px; border: 1px solid #64666b; border-radius: 7px; background: #161719; color: #fff; font: inherit; font-size: 12.5px; outline: none; } #kFind:focus { border-color: var(--accent); } #kFind::placeholder { color: var(--muted); }
+#kKinds { padding: 0; gap: 0; } #kKinds .pill { top: 0; } #kKinds button { padding: 4px 9px; font-size: 12.5px; } #kClose { font-size: 16px; }
+#kMain { max-height: 121px; overflow-y: auto; }
+.k-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 6px; }
+.k-aug { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 7px; border-radius: 7px; min-width: 0; color: #fff; } .k-aug img { width: 23px; height: 23px; flex: none; }
+.k-aug b { flex: 1; min-width: 0; text-align: left; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .k-aug em { font-style: normal; font-weight: 700; }
+.k-aug.rec { background: rgba(247,220,98,.13); } .k-aug.rec b { color: var(--accent); } .k-aug:hover { background: var(--line); } .k-aug.on { background: var(--accent); } .k-aug.on b, .k-aug.on em { color: #0c0c0c; }
+.k-ask { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .k-ask button { --k: #c3ccd6; display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; border: 1.5px solid var(--k); border-radius: 10px; background: #292a2c; color: var(--k); font-size: 16px; }
+.k-ask button:hover { background: var(--line); } .k-ask .k-gold { --k: #e9b53c; } .k-ask .k-prismatic { --k: #d59bff; }
+.k-ask i { width: 24px; height: 27px; background: var(--k); clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 15%, 14% 33%, 14% 67%, 50% 85%, 86% 67%, 86% 33%, 50% 15%); } .k-ask .k-prismatic i { background: linear-gradient(135deg, #7ff0ff, #c58bff 50%, #ff9be0); }

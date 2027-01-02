@@ -78,9 +78,9 @@ html.sin-borde .win-btns { display: flex; }
   .aug-wrap > .augments { flex: 1; min-height: 0; } .aug-list { flex: 1; min-height: 0; max-height: none; }
 }
 
-/* Importar y exportar: solo el símbolo, en un círculo con borde amarillo. Son los únicos dos así. */
-#btnExport, #btnImport { width: 34px; height: 34px; padding: 0; border: 1.5px solid var(--accent); border-radius: 50%; background: none; }
-#btnExport svg, #btnImport svg { width: 17px; height: 17px; } #btnExport:hover, #btnImport:hover { background: var(--accent); color: #0c0c0c; }
+/* Importar y exportar: el símbolo solo, en un círculo amarillo lleno. Son los únicos dos así. */
+#btnExport, #btnImport { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: #0c0c0c; }
+#btnExport svg, #btnImport svg { width: 18px; height: 18px; } #btnExport:hover, #btnImport:hover { background: #ffeb8a; color: #0c0c0c; }
 /* Limpiar el tablero: texto gris adentro del tablero, arriba a la derecha */
 .board-wrap { position: relative; } .board-wrap > #btnClear { position: absolute; z-index: 2; top: 10px; right: 14px; padding: 2px 4px; border: 0; background: none; color: #8f9196; font-size: 13px; font-weight: 500; } .board-wrap > #btnClear:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 #btnShare[hidden] { display: none; }

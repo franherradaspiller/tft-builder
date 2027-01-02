@@ -7,7 +7,7 @@
   const PAGES = window.TFT_COMPS && window.TFT_COMPS.comps.length ? window.TFT_COMPS : null;
   const SITES = (PAGES && PAGES.paginas) || {};
   const FIXED = PAGES ? PAGES.comps : window.TFT_DEFAULT_COMPS || [];
-  const PART = new URLSearchParams(location.search).get('p'), ITEMS = PART === 'items', PROG = PART === 'progreso', DUO = PART === 'duo', BOARD = !ITEMS && !PROG && !DUO;
+  const PART = new URLSearchParams(location.search).get('p'), ITEMS = PART === 'items', PROG = PART === 'progreso', DUO = PART === 'duo', PICK = PART === 'aumentos', BOARD = !ITEMS && !PROG && !DUO && !PICK;
   const app = window.tftApp || null;             // puente con la app (desktop/preload.js); en un navegador no está
   const CDN = 'https://cdn.metatft.com/file/metatft/';
   const TIERS = ['S', 'A', 'B', 'C', 'X'];
@@ -216,7 +216,7 @@
   };
   function setMoment(m) { moment = m; set('tft-overlay-menu', m); }
   // Cada ronda empieza a contar cuando se llega a ella; si pasó sola, desde cuando tendría que haber empezado
-  function goTo(id, at = Date.now()) { round = id; roundAt = at; autoAt = 0; more = false; set('tft-overlay-ronda', id); setMoment(stopAt(id) || (moment === 'parts' ? 'parts' : '')); render(); tickRound(); }
+  function goTo(id, at = Date.now()) { round = id; roundAt = at; autoAt = 0; more = false; const m = stopAt(id) || (moment === 'parts' ? 'parts' : ''); if (!m) setMoment(m); set('tft-overlay-ronda', id); setMoment(m); render(); tickRound(); }
 
   // ---- Pasa de ronda sola. La app no ve el juego: cuenta el tiempo que suele durar cada ronda (elegir y pelear juntos).
   // Una ronda común dura alrededor de un minuto (62 s de mediana en 110.000 partidas, tftsense.gg, menos 2 s que sacó el parche 18.4).
@@ -227,6 +227,12 @@
   const lengthKey = id => (id[0] === '1' ? 'first' : id === '2-1' ? 'aug1' : AUG_AT.includes(id) ? 'aug' : id.endsWith('-4') ? 'car' : stopAt(id) === 'duo' ? 'duo' : 'round');
   const learned = () => { try { return JSON.parse(get('tft-overlay-duracion', '{}')) || {}; } catch { return {}; } };
   const lengthOf = id => { const k = lengthKey(id), v = +learned()[k]; return v > 0 ? Math.min(LENGTH[k] * 1.5, Math.max(LENGTH[k] * .6, v)) : LENGTH[k]; };
+  let chosen = ''; // ronda de aumentos en la que ya eligió
+  const AFTER = 35; // segundos que quedan, más o menos, después de elegir: el final de la preparación y la pelea
+  function picked1(id) {
+    chosen = id; if (id !== round) return;
+    roundAt = Math.max(roundAt, Date.now() - (lengthOf(round) + GRACE - AFTER) * 1000); tickRound();
+  }
   let more = false; // pidió más tiempo en esta ronda: el aviso queda a la vista para poder sumar otra vez
   let roundAt = Date.now(), autoAt = 0, held = !!get('tft-overlay-freno', ''); // held: el jugador frenó el avance automático
   function renderHold() {
@@ -248,7 +254,15 @@
   }
   function tickRound() {
     if (!PROG) return;
-    const end = step(round, 1) === round, left = lengthOf(round) + GRACE - (Date.now() - roundAt) / 1000, soon = playing && !held && !end && (more || left <= WARN);
+    const end = step(round, 1) === round, left = lengthOf(round) + GRACE - (Date.now() - roundAt) / 1000;
+    // En la ronda de aumentos espera a que marque uno o cierre el menú, así la cuenta se acomoda ahí con el juego. Si no toca nada, sigue a los 90 s.
+    if (playing && !held && !end && AUG_AT.includes(round) && chosen !== round && left <= WARN) {
+      if (left <= -90) return goTo(step(round, 1));
+      $('pAuto').hidden = true; $('pLeft').textContent = ''; $('pLeft').classList.remove('soon');
+      if ($('pSay').classList.contains('soon')) renderProg();
+      return;
+    }
+    const soon = playing && !held && !end && (more || left <= WARN);
     $('pAuto').hidden = !soon;
     $('pLeft').textContent = playing && !held && !end ? `${Math.max(0, Math.ceil(left))}s` : ''; $('pLeft').classList.toggle('soon', soon); // frenada o en la última ronda no cuenta
     if (soon && left <= 0) { const at = roundAt + lengthOf(round) * 1000, late = Date.now() - at > 30000; goTo(step(round, 1), late ? undefined : at); autoAt = Date.now(); return; }
@@ -412,6 +426,27 @@
     if (moment === 'duo' && !ask) { const b = el('button', 'm-change', 'Change'); b.id = 'mChange'; b.onclick = () => { choosing = true; fillMenu(); }; $('mSay').after(b); }
     $('mMain').replaceChildren(...{ aug: augRows, car: carRows, parts: partRows, duo: duoRows }[moment](c));
   }
+  // ---- Ronda de aumentos: un menú solo, al medio, debajo de la barra. El tablero y los ítems se van mientras está abierto.
+  const centered = () => moment === 'aug' && AUG_AT.includes(round);
+  function renderPick() {
+    const c = find(compId), kind = kinds()[augRound()], q = fold(find1.trim()), mineA = picked();
+    $('kFind').hidden = $('kKinds').hidden = !kind; if ($('kFind').value !== find1) $('kFind').value = find1;
+    if (!kind) {
+      $('kSay').textContent = `${round} · Which augments did you get?`;
+      return $('kMain').replaceChildren(el('div', 'k-ask', ...KINDS.map(([k, name]) => { const b = el('button', 'k-' + k, el('i'), el('b', '', name)); b.onclick = () => { setKind(k); anim($('kMain'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 200); }; return b; })));
+    }
+    tabs($('kKinds'), KINDS, kind, k => { find1 = ''; setKind(k); $('kMain').scrollTop = 0; });
+    // los primeros 12 entran a la vista; los demás, con la rueda. Buscando, mira en los tres tipos
+    const rows = augOrder(c).filter(x => (q ? fold(x.a.name).includes(q) : x.a.rarity === kind)).slice(0, 60), like = !q && rows.slice(0, 12).some(x => x.guide) && guideOf(c).like;
+    $('kSay').textContent = !c ? 'Best augments' : like ? `Best for a similar comp: ${like.name}` : `Best for ${c.name}`; $('kSay').title = $('kSay').textContent;
+    $('kMain').replaceChildren(rows.length ? el('div', 'k-list', ...rows.map(x => {
+      const on = mineA.includes(x.id), b = el('button', 'k-aug' + (x.rec && x.guide ? ' rec' : '') + (on ? ' on' : ''), pic(`img/augments/${x.id.replace(/[^\w-]/g, '_')}.svg`, '', `${CDN}augments/${encodeURIComponent(x.a.img)}.png`), el('b', '', x.a.name), el('em', '', x.a.tier || ''));
+      b.title = x.a.desc || x.a.name;
+      b.onclick = () => { set('tft-overlay-aumentos', JSON.stringify(on ? mineA.filter(y => y !== x.id) : [...mineA, x.id])); renderPick(); if (!on) wait(450).then(() => centered() && closePick()); };
+      return b;
+    })) : el('div', 'empty', 'No augments with that name.'));
+  }
+  function closePick() { typing(false); find1 = ''; set('tft-overlay-elegido', round); setMoment(''); render(); }
   function renderMenu() {
     if (moment === 'aug' && allAug) { $('mRarity').hidden = false; tabs($('mRarity'), [['all', 'All'], ['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prism.']], rarity, k => { rarity = k; renderMenu(); $('mMain').scrollTop = 0; }); }
     else if (moment === 'aug' && kinds()[augRound()]) { $('mRarity').hidden = false; tabs($('mRarity'), [['silver', 'Silver'], ['gold', 'Gold'], ['prismatic', 'Prism.']], kinds()[augRound()], setKind); }
@@ -509,14 +544,19 @@
       document.body.classList.toggle('a-right', !playing); // el botón cuelga de la derecha, la barra de la izquierda
       return fit();
     }
+    if (PICK) {
+      empty = !playing || !centered(); $('ovPick').hidden = false; $('ovBody').hidden = true;
+      if (!empty) renderPick();
+      return fit();
+    }
     if (DUO) {
-      empty = !playing || !duo; $('ovDuo').hidden = false; $('ovBody').hidden = true;
+      empty = !playing || !duo || centered(); $('ovDuo').hidden = false; $('ovBody').hidden = true;
       if (!empty) renderDuo();
       return fit();
     }
-    const menuOn = playing && !!moment;
+    const menuOn = playing && !!moment && !centered();
     $('ovMenu').hidden = !menuOn; if (menuOn) renderMenu();
-    empty = !playing; $('ovHead').hidden = !playing; $('ovNav').hidden = tools; $('ovSub').hidden = mini || !playing || menuOn;
+    empty = !playing || centered(); $('ovHead').hidden = !playing; $('ovNav').hidden = tools; $('ovSub').hidden = mini || !playing || menuOn;
     tabs($('ovNav'), ['comp', 'items', 'aug', ...(duo || moment === 'duo' ? ['duo'] : [])].map(k => [k, TAB[k]]), { '': 'comp', car: 'items', parts: 'items' }[moment] ?? moment, goTab);
     $('ovName').replaceChildren(...(c ? [el('span', 'tier', c.tier || '–'), el('span', '', c.name)] : [el('span', '', 'Choose a comp')]), el('i', '', '▾'));
     $('ovName').setAttribute('aria-expanded', String(listOpen));
@@ -665,7 +705,11 @@
   $('mFind').oninput = () => { find1 = $('mFind').value; fillMenu(); $('mMain').scrollTop = 0; };
   $('mFind').onpointerdown = () => typing(true); $('mFind').onblur = () => typing(false);
   $('mFind').onkeydown = e => { if (e.key === 'Enter') { const b = $('mMain').querySelector('button'); if (b) b.click(); } };
-  addEventListener('keydown', e => { if (e.key === 'Escape' && BOARD && moment) closeMenu(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && moment) { if (BOARD) closeMenu(); else if (PICK) closePick(); } });
+  $('kClose').onclick = closePick;
+  $('kFind').oninput = () => { find1 = $('kFind').value; renderPick(); $('kMain').scrollTop = 0; };
+  $('kFind').onpointerdown = () => typing(true); $('kFind').onblur = () => typing(false);
+  $('kFind').onkeydown = e => { if (e.key === 'Enter') { const b = $('kMain').querySelector('button'); if (b) b.click(); } };
   $('pBack').onclick = () => byHand(-1); $('pNext').onclick = () => byHand(1); $('pHold').onclick = toggleHold;
   $('pFind').onclick = () => { set('tft-overlay-todos', moment === 'aug' ? '' : '1'); setMoment(moment === 'aug' ? '' : 'aug'); };
   $('pDuo').onclick = () => { duo = !duo; set('tft-overlay-duo', duo ? '1' : ''); setMoment(stopAt(round)); render(); };
@@ -685,18 +729,18 @@
       if (on === playing) return;
       playing = on;
       if (on && BOARD) {
-        since = Date.now(); set('tft-overlay-inicio', since); round = '1-1'; set('tft-overlay-ronda', round); setMoment(''); set('tft-overlay-aumentos', '[]'); set('tft-overlay-tipos', '{}');
+        since = Date.now(); set('tft-overlay-inicio', since); round = '1-1'; set('tft-overlay-ronda', round); setMoment(''); set('tft-overlay-aumentos', '[]'); set('tft-overlay-tipos', '{}'); set('tft-overlay-elegido', '');
         partner = ''; set('tft-overlay-socio', ''); // otra partida, otro compañero
         saveParts({}); got.clear(); saveGot(); setMini(false); listOpen = !find(compId); imported = ''; $('ovNote').hidden = true; } // partida nueva: sin marcas; sin comp, se elige ahí
-      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; more = false; } return PROG && shown && !calm.matches ? morph() : render(); }
+      if (!BOARD) { if (on) { loadGot(); mini = false; moment = ''; round = '1-1'; since = roundAt = Date.now(); autoAt = 0; more = false; chosen = ''; } return PROG && shown && !calm.matches ? morph() : render(); }
       if (!on) { await anim($('ov'), [{ opacity: op, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], 160); return render(); }
       render();
     });
     // De qué borde cuelga la ventana, para que al crecer el contenido quede quieto en la pantalla
-    app.onAnchor((right, bottom) => { if (PROG) return; document.body.classList.toggle('a-right', right); document.body.classList.toggle('a-bottom', bottom); });
+    app.onAnchor((right, bottom) => { if (PROG || PICK) return; document.body.classList.toggle('a-right', right); document.body.classList.toggle('a-bottom', bottom); });
     // Aparecer y esconderse: toma impulso y se hunde. La ventana se esconde de verdad cuando termina.
     $('ov').style.visibility = 'hidden';
-    const sunk = { transform: PROG ? 'translateY(-36px)' : 'translateY(140px) scale(.85)', opacity: 0 }; // el progreso se va para arriba
+    const sunk = { transform: PROG || PICK ? 'translateY(-36px)' : 'translateY(140px) scale(.85)', opacity: 0 }; // el progreso se va para arriba
     let last = false;
     app.onVisible(async on => {
       last = on;
@@ -741,12 +785,16 @@
       if (BOARD) { allAug = !!get('tft-overlay-todos', ''); set('tft-overlay-todos', ''); } // la lupa abre directo el buscador
       if (BOARD) { grow(render); anim($(moment ? 'ovMenu' : 'ovBody'), [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], 260); if (moment) glow(); }
       else if (ITEMS) { if (moment && moment !== 'parts' && !empty) await anim($('ov'), [{ opacity: op, transform: 'none' }, { opacity: 0, transform: 'translateY(14px)' }], 140); render(); }
-    } else if (k === 'tft-overlay-opacidad') fade(+e.newValue || 1);
+      else if (DUO || PICK) { $('kMain').scrollTop = 0; render(); }
+    } else if (k === 'tft-overlay-tipos') { if (moment === 'aug') render(); }
+    else if (k === 'tft-overlay-elegido') { if (PROG && e.newValue) picked1(e.newValue); }
+    else if (k === 'tft-overlay-opacidad') fade(+e.newValue || 1);
     else if (k === 'tftb.set19.mine.v1') render();
   });
   if (ITEMS) $('ov').classList.add('items');
   if (PROG) $('ov').classList.add('prog');
   if (DUO) $('ov').classList.add('duo');
+  if (PICK) $('ov').classList.add('pick');
   paint();
   render();
   new ResizeObserver(() => fit()).observe($('ov'));

@@ -125,6 +125,8 @@ function corner(place, width, height) {
   if (place === 'top' && !playing) return startSpot(d, px, width, height);
   // el progreso va justo debajo de la barra de rondas de TFT, que termina a 55 px en una pantalla de 1920x1080
   if (place === 'top') return barSpot(d, px, width, height);
+  // los aumentos, al medio y debajo de la barra de rondas: tapa solo el cartel «Choose One»; las cartas empiezan en 270 (lo eligió Juan)
+  if (place === 'menu') return { x: d.x + Math.round((d.width - width) / 2), y: d.y + px(98), width, height };
   // la catapulta de Double Up es el último lugar de la banca: el panel va a su derecha, arriba del tablero, entre la banca y los nombres
   if (place === 'cannon') return { x: d.x + d.width - px(415), y: d.y + d.height - px(249) - height, width, height };
   // el tablero va entre la tienda (termina en 1495) y la esquina del marco de los jugadores
@@ -162,6 +164,7 @@ function createOverlay() {
   createPart('tablero', 407, 250, 'right');
   createPart('progreso', 511, 35, 'top');
   createPart('duo', 151, 160, 'cannon');
+  createPart('aumentos', 701, 167, 'menu');
   tft.watch(onTft);
 }
 // La ventana cuelga del borde más cercano a la orilla de la pantalla: abajo crece hacia arriba
